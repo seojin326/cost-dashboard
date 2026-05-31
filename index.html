@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>원가 관리 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --blue-900:#1a3a6b; --blue-700:#234b8a; --blue-500:#2f6fd0; --blue-100:#e8f0fb;
+    --bg:#f0f3f8; --card:#ffffff; --text:#222; --muted:#7a8499;
+    --orange:#f08a24; --green:#22a663; --red:#e2453c; --line:#e6eaf1;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Malgun Gothic','Segoe UI',sans-serif;background:var(--bg);color:var(--text);}
+  header{
+    background:linear-gradient(110deg,var(--blue-900),var(--blue-500));
+    color:#fff;padding:16px 28px;display:flex;align-items:center;justify-content:space-between;
+    box-shadow:0 2px 10px rgba(26,58,107,.25);
+  }
+  header h1{font-size:20px;font-weight:700;letter-spacing:-.5px;}
+  header .sub{font-size:12px;opacity:.8;margin-top:3px;}
+  header .meta{font-size:12px;text-align:right;opacity:.9;}
+  .wrap{padding:20px 28px 40px;max-width:1480px;margin:0 auto;}
+
+  /* KPI */
+  .kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:20px;}
+  .kpi{background:var(--card);border-radius:12px;padding:16px 16px 14px;box-shadow:0 1px 4px rgba(30,50,90,.08);
+    border-top:3px solid var(--blue-500);position:relative;overflow:hidden;}
+  .kpi .ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-size:18px;background:var(--blue-100);margin-bottom:10px;}
+  .kpi .label{font-size:12px;color:var(--muted);margin-bottom:6px;}
+  .kpi .val{font-size:24px;font-weight:800;letter-spacing:-1px;}
+  .kpi .val small{font-size:13px;font-weight:600;color:var(--muted);margin-left:2px;}
+  .kpi.accent-o{border-top-color:var(--orange);} .kpi.accent-o .ico{background:#fdeed9;color:var(--orange);}
+  .kpi.accent-g{border-top-color:var(--green);} .kpi.accent-g .ico{background:#dcf3e8;color:var(--green);}
+  .kpi.accent-r{border-top-color:var(--red);}   .kpi.accent-r .ico{background:#fbe0de;color:var(--red);}
+
+  /* Cards */
+  .card{background:var(--card);border-radius:12px;box-shadow:0 1px 4px rgba(30,50,90,.08);margin-bottom:20px;}
+  .card-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);}
+  .card-head h2{font-size:15px;font-weight:700;color:var(--blue-900);}
+  .card-body{padding:18px;}
+  .btn{background:var(--blue-500);color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:12px;
+    cursor:pointer;font-weight:600;transition:.15s;}
+  .btn:hover{background:var(--blue-700);}
+
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+
+  /* progress summary */
+  .summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
+  .sm{padding:6px 4px;}
+  .sm .t{font-size:12px;color:var(--muted);margin-bottom:8px;}
+  .sm .n{font-size:20px;font-weight:800;margin-bottom:8px;}
+  .bar{height:8px;background:#eef1f6;border-radius:5px;overflow:hidden;}
+  .bar > i{display:block;height:100%;border-radius:5px;background:var(--blue-500);}
+  .bar.o>i{background:var(--orange);} .bar.g>i{background:var(--green);} .bar.r>i{background:var(--red);}
+  .pct{font-size:11px;color:var(--muted);margin-top:5px;text-align:right;}
+
+  .gauge-wrap{display:flex;gap:10px;}
+  .gauge-box{flex:1;text-align:center;}
+  .gauge-box h3{font-size:13px;color:var(--muted);margin-bottom:6px;}
+  .chart-h{position:relative;height:230px;}
+  .gauge-h{position:relative;height:170px;}
+
+  /* list summary */
+  .mini-list{list-style:none;}
+  .mini-list li{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);font-size:13px;}
+  .mini-list li:last-child{border-bottom:none;}
+  .mini-list .nm{font-weight:600;}
+  .tag{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:700;}
+  .tag.ok{background:#dcf3e8;color:var(--green);}
+  .tag.run{background:#e8f0fb;color:var(--blue-500);}
+  .tag.warn{background:#fdeed9;color:var(--orange);}
+  .tag.bad{background:#fbe0de;color:var(--red);}
+
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(15,25,50,.5);display:none;align-items:center;justify-content:center;z-index:50;}
+  .overlay.show{display:flex;}
+  .modal{background:#fff;border-radius:14px;width:min(880px,92vw);max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:#fff;border-radius:14px 14px 0 0;}
+  .modal-head h2{font-size:16px;color:var(--blue-900);}
+  .x{background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted);line-height:1;}
+  .modal-body{padding:20px;}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+  .tab{padding:7px 16px;border-radius:20px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);}
+  .tab.active{background:var(--blue-500);color:#fff;border-color:var(--blue-500);}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th,td{padding:10px 12px;text-align:center;border-bottom:1px solid var(--line);}
+  th{background:var(--blue-100);color:var(--blue-900);font-weight:700;}
+  td.left,th.left{text-align:left;}
+  tr:hover td{background:#fafbfe;}
+  .num{font-variant-numeric:tabular-nums;}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>원가 관리 대시보드</h1>
+    <div class="sub">Cost Management Dashboard · 제조원가 절감 통합 모니터링</div>
+  </div>
+  <div class="meta">
+    기준일 : 2026-05-31<br>
+    데이터 갱신 : 매일 06:00 (자동)
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- 1. KPI -->
+  <div style="display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-bottom:8px;">
+    <label style="font-size:13px;color:var(--muted);font-weight:600;">기준 연월</label>
+    <button id="ymPrev" onclick="moveYM(-1)" style="border:1.5px solid var(--blue-500);background:#fff;color:var(--blue-500);border-radius:6px;width:28px;height:28px;font-size:14px;cursor:pointer;font-weight:700;line-height:1;">‹</button>
+    <select id="baseYM" onchange="syncYMArrows()" style="border:1.5px solid var(--blue-500);border-radius:7px;padding:5px 28px 5px 12px;font-size:13px;font-weight:700;color:var(--blue-700);background:#fff url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22><path d=%22M0 0l5 6 5-6z%22 fill=%22%232f6fd0%22/></svg>') no-repeat right 10px center;appearance:none;cursor:pointer;outline:none;">
+      <option>2026 / 01</option>
+      <option>2026 / 02</option>
+      <option>2026 / 03</option>
+      <option>2026 / 04</option>
+      <option selected>2026 / 05</option>
+    </select>
+    <button id="ymNext" onclick="moveYM(1)" style="border:1.5px solid var(--blue-500);background:#fff;color:var(--blue-500);border-radius:6px;width:28px;height:28px;font-size:14px;cursor:pointer;font-weight:700;line-height:1;">›</button>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi accent-g">
+      <div class="ico" style="background:#dcf3e8;color:var(--green)">🏭</div><div class="label">관리대상</div>
+      <div class="val">15<small>대</small> <span style="font-size:14px;color:var(--muted);font-weight:600;">/ 80대</span></div>
+      <div style="font-size:12px;color:var(--green);font-weight:700;margin-top:4px;">비율 18.8%</div>
+    </div>
+    <div class="kpi accent-r">
+      <div class="ico">🚫</div><div class="label">기획원가 초과</div>
+      <div class="val" style="color:var(--red);">420<small>만원</small></div>
+      <div style="font-size:12px;color:var(--muted);font-weight:600;margin-top:4px;">1대 / 1종</div>
+    </div>
+    <div class="kpi accent-o">
+      <div class="ico">⚠️</div><div class="label">표준원가 초과</div>
+      <div class="val" style="color:var(--orange);">370<small>만원</small></div>
+      <div style="font-size:12px;color:var(--muted);font-weight:600;margin-top:4px;">2대 / 1종</div>
+    </div>
+    <div class="kpi accent-r">
+      <div class="ico">📉</div><div class="label">총원가 100% 초과</div>
+      <div class="val" style="color:var(--red);">2,010<small>만원</small></div>
+      <div style="font-size:12px;color:var(--muted);font-weight:600;margin-top:4px;">12대 / 2종</div>
+    </div>
+    <div class="kpi">
+      <div class="ico">🎯</div><div class="label">원가 절감 활동 기종</div>
+      <div class="val">3<small>종</small></div>
+    </div>
+    <div class="kpi accent-g">
+      <div class="ico" style="background:#dcf3e8;color:var(--green)">💰</div><div class="label">목표절감액</div>
+      <div class="val">7<small>억</small> <span style="font-size:14px;color:var(--muted);font-weight:600;">/ 10억원</span></div>
+      <div style="font-size:12px;color:var(--green);font-weight:700;margin-top:4px;">달성률 70.0%</div>
+    </div>
+  </div>
+
+  <!-- 3. 중단 2분할 -->
+  <div class="row2" style="align-items:start;">
+
+    <!-- 좌측: 원가 흐름 분석 워터폴 -->
+    <div class="card">
+      <div class="card-head">
+        <h2>원가 흐름 분석</h2>
+        <button class="btn" onclick="openModal('m-region')">상세보기</button>
+      </div>
+      <div class="card-body">
+        <div style="position:relative;height:300px;">
+          <canvas id="costWaterfall"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- 우측: 3개 원가 초과 카드 세로 배치 -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+
+      <!-- 기획원가 초과 -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-head">
+          <h2 style="color:var(--red);">🔴 기획원가 초과</h2>
+          <button class="btn" style="background:var(--red);" onclick="openModal('m-plan-over')">상세보기</button>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;align-items:center;gap:18px;">
+            <div>
+              <div style="font-size:28px;font-weight:800;color:var(--red);">1<span style="font-size:14px;color:var(--muted);font-weight:600;">대</span>
+              <span style="font-size:14px;color:var(--muted);font-weight:600;margin-left:6px;">/ 1종</span></div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">생산완료 80대 중 초과</div>
+            </div>
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px;"><span>초과 비율</span><span style="color:var(--red);font-weight:700;">1.1%</span></div>
+              <div class="bar r"><i style="width:1.1%"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 표준원가 초과 -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-head">
+          <h2 style="color:var(--red);">🔴 표준원가 초과</h2>
+          <button class="btn" style="background:var(--red);" onclick="openModal('m-std-over')">상세보기</button>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;align-items:center;gap:18px;">
+            <div>
+              <div style="font-size:28px;font-weight:800;color:var(--red);">2<span style="font-size:14px;color:var(--muted);font-weight:600;">대</span>
+              <span style="font-size:14px;color:var(--muted);font-weight:600;margin-left:6px;">/ 1종</span></div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">생산완료 80대 중 초과</div>
+            </div>
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px;"><span>초과 비율</span><span style="color:var(--red);font-weight:700;">2.2%</span></div>
+              <div class="bar r"><i style="width:2.2%"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 총원가 100% 초과 -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-head">
+          <h2 style="color:var(--red);">🔴 총원가 100% 초과</h2>
+          <button class="btn" style="background:var(--red);" onclick="openModal('m-total-over')">상세보기</button>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;align-items:center;gap:18px;">
+            <div>
+              <div style="font-size:28px;font-weight:800;color:var(--red);">12<span style="font-size:14px;color:var(--muted);font-weight:600;">대</span>
+              <span style="font-size:14px;color:var(--muted);font-weight:600;margin-left:6px;">/ 2종</span></div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">생산완료 80대 중 초과</div>
+            </div>
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px;"><span>초과 비율</span><span style="color:var(--red);font-weight:700;">13.3%</span></div>
+              <div class="bar r"><i style="width:13.3%"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 4. 하단: 주요 절감활동 (전체 너비) -->
+  <!-- 절감활동 섹션은 위에 이미 있으므로 유지 -->
+
+</div>
+
+<!-- ===== Modals ===== -->
+
+<!-- Waterfall -->
+<div class="overlay" id="m-water">
+  <div class="modal">
+    <div class="modal-head"><h2>기종별 원가 워터폴 (기획→표준→목표→실제)</h2><button class="x" onclick="closeModal('m-water')">×</button></div>
+    <div class="modal-body">
+      <div class="tabs" id="waterTabs"></div>
+      <div class="chart-h" style="height:300px"><canvas id="waterChart"></canvas></div>
+      <p style="font-size:12px;color:var(--muted);margin-top:12px;text-align:center;" id="waterNote"></p>
+    </div>
+  </div>
+</div>
+
+<!-- 지역별 생산완료 상세 -->
+<div class="overlay" id="m-region">
+  <div class="modal">
+    <div class="modal-head"><h2>지역별 생산완료 상세</h2><button class="x" onclick="closeModal('m-region')">×</button></div>
+    <div class="modal-body">
+      <table>
+        <thead><tr><th class="left">지역</th><th>생산완료(대)</th><th>비율</th></tr></thead>
+        <tbody id="regionTbl"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 기획원가 초과 상세 -->
+<div class="overlay" id="m-plan-over">
+  <div class="modal">
+    <div class="modal-head"><h2>기획원가 초과 상세</h2><button class="x" onclick="closeModal('m-plan-over')">×</button></div>
+    <div class="modal-body">
+      <table>
+        <thead><tr><th class="left">장비명</th><th>기획원가(만원)</th><th>실적원가(만원)</th><th>초과율</th></tr></thead>
+        <tbody id="planOverTbl"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 표준원가 초과 상세 -->
+<div class="overlay" id="m-std-over">
+  <div class="modal">
+    <div class="modal-head"><h2>표준원가 초과 상세</h2><button class="x" onclick="closeModal('m-std-over')">×</button></div>
+    <div class="modal-body">
+      <table>
+        <thead><tr><th class="left">장비명</th><th>표준원가(만원)</th><th>실적원가(만원)</th><th>초과율</th></tr></thead>
+        <tbody id="stdOverTbl"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 총원가 100% 초과 상세 -->
+<div class="overlay" id="m-total-over">
+  <div class="modal">
+    <div class="modal-head"><h2>총원가 100% 초과 상세</h2><button class="x" onclick="closeModal('m-total-over')">×</button></div>
+    <div class="modal-body">
+      <table>
+        <thead><tr><th class="left">장비명</th><th>기준원가(만원)</th><th>실적원가(만원)</th><th>초과율</th></tr></thead>
+        <tbody id="totalOverTbl"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= 샘플 데이터 ================= */
+const fmt = n => n.toLocaleString('ko-KR');
+
+// 지역별 생산완료
+const regionData = [
+  {region:"민수",  cnt:30, color:"#2f6fd0"},
+  {region:"HMA",  cnt:20, color:"#22a663"},
+  {region:"HME",  cnt:10, color:"#f08a24"},
+  {region:"HAP",  cnt:10, color:"#9b5de5"},
+  {region:"HMV",  cnt:8,  color:"#e2453c"},
+  {region:"HMD",  cnt:0,  color:"#7a8499"},
+  {region:"HMI",  cnt:2,  color:"#f5a623"},
+];
+const totalProd = regionData.reduce((s,r)=>s+r.cnt,0);
+
+// 기획원가 초과 (1대 / 1종)
+const planOverData = [
+  ["RF-580 냉장고 A타입", 8000, 8420],
+];
+
+// 표준원가 초과 (2대 / 1종)
+const stdOverData = [
+  ["AC-330 에어컨 B타입", 5800, 6050],
+  ["AC-330 에어컨 C타입", 5800, 5920],
+];
+
+// 총원가 100% 초과 (12대 / 2종)
+const totalOverData = [
+  ["SX-100 세탁기 #01", 3950, 4120],
+  ["SX-100 세탁기 #02", 3950, 4080],
+  ["SX-100 세탁기 #03", 3950, 4200],
+  ["SX-100 세탁기 #04", 3950, 4060],
+  ["SX-100 세탁기 #05", 3950, 4010],
+  ["SX-100 세탁기 #06", 3950, 4150],
+  ["SX-100 세탁기 #07", 3950, 4090],
+  ["DV-220 건조기 #01", 5300, 5480],
+  ["DV-220 건조기 #02", 5300, 5620],
+  ["DV-220 건조기 #03", 5300, 5510],
+  ["DV-220 건조기 #04", 5300, 5390],
+  ["DV-220 건조기 #05", 5300, 5450],
+];
+
+// 워터폴 (기종별)
+const waterData = {
+  "SX-100 세탁기": {plan:4200, std:3950, target:3700, actual:3820},
+  "DV-220 건조기": {plan:5600, std:5300, target:5000, actual:4980},
+  "RF-580 냉장고": {plan:8800, std:8400, target:8000, actual:8260},
+  "AC-330 에어컨": {plan:6100, std:5800, target:5400, actual:5520},
+};
+
+/* ================= 지역 상세 테이블 (모달용) ================= */
+document.getElementById('regionTbl').innerHTML=regionData.map(r=>`
+  <tr><td class="left">${r.region}</td><td class="num">${r.cnt}</td><td class="num">${(r.cnt/totalProd*100).toFixed(1)}%</td></tr>
+`).join('');
+
+/* ================= 원가 흐름 분석 워터폴 ================= */
+const cwData = [
+  {label:'기획원가', total:100, delta:null,  color:'#2f6fd0'},
+  {label:'표준원가', total:105, delta:+5,    color:'#e2453c'},
+  {label:'실적원가', total:107, delta:+2,    color:'#e2453c'},
+  {label:'목표원가', total:100, delta:-7,    color:'#22a663'},
+];
+const cwBases  = cwData.map((d,i) => i===0 ? 0 : d.delta>=0 ? d.total-d.delta : d.total);
+const cwBars   = cwData.map(d => d.delta===null ? d.total : Math.abs(d.delta));
+const cwColors = cwData.map(d => d.color);
+const cwTotals = cwData.map(d => d.total);
+
+const cwPlugin = {
+  id:'cwPlugin',
+  afterDraw(chart){
+    const ctx = chart.ctx;
+    const meta0 = chart.getDatasetMeta(0);
+    const meta1 = chart.getDatasetMeta(1);
+    const yAxis = chart.scales.y;
+
+    cwData.forEach((d,i)=>{
+      const b0 = meta0.data[i];
+      const b1 = meta1.data[i];
+      const bw = b1.width;
+      const cx = b1.x;
+
+      // 막대 꼭대기 Y
+      const topY = Math.min(b0.y, b1.y);
+
+      // 합계 금액 라벨 (막대 위)
+      ctx.save();
+      ctx.font = 'bold 13px "Malgun Gothic",sans-serif';
+      ctx.fillStyle = '#1a3a6b';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(`${d.total}억`, cx, topY - 4);
+      ctx.restore();
+
+      // 증감 라벨 (막대 안)
+      if(d.delta !== null){
+        const sign = d.delta > 0 ? '+' : '';
+        const midY = (b0.y + b1.y) / 2;
+        ctx.save();
+        ctx.font = 'bold 11px "Malgun Gothic",sans-serif';
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${sign}${d.delta}억`, cx, midY);
+        ctx.restore();
+      }
+
+      // 이전 막대 꼭대기에서 현재 막대 밑바닥으로 점선 연결
+      if(i > 0){
+        const pb0 = meta0.data[i-1];
+        const pb1 = meta1.data[i-1];
+        const prevTopY = Math.min(pb0.y, pb1.y);
+        const curBaseY = d.delta >= 0 ? yAxis.getPixelForValue(d.total - d.delta) : yAxis.getPixelForValue(d.total);
+        const prevRx = pb1.x + pb1.width / 2;
+        const curLx  = b1.x  - b1.width / 2;
+
+        ctx.save();
+        ctx.setLineDash([4,4]);
+        ctx.strokeStyle = '#c0c8d8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(prevRx, prevTopY);
+        ctx.lineTo(curLx,  prevTopY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // 화살표 (삼각형)
+        const arrowColor = d.delta > 0 ? '#e2453c' : '#22a663';
+        const arrowX = cx;
+        const arrowTip = topY - 1;
+        const arrowDir = d.delta > 0 ? 1 : -1; // 1=위, -1=아래 기준 → 화살표 방향
+        ctx.save();
+        ctx.fillStyle = arrowColor;
+        ctx.beginPath();
+        if(d.delta > 0){
+          ctx.moveTo(arrowX, arrowTip);
+          ctx.lineTo(arrowX - 6, arrowTip + 10);
+          ctx.lineTo(arrowX + 6, arrowTip + 10);
+        } else {
+          const btm = Math.max(b0.y, b1.y) + 1;
+          ctx.moveTo(arrowX, btm);
+          ctx.lineTo(arrowX - 6, btm - 10);
+          ctx.lineTo(arrowX + 6, btm - 10);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    });
+  }
+};
+
+new Chart(document.getElementById('costWaterfall'),{
+  type:'bar',
+  plugins:[cwPlugin],
+  data:{
+    labels: cwData.map(d=>d.label),
+    datasets:[
+      {label:'base', data:cwBases, backgroundColor:'transparent', stack:'w'},
+      {label:'원가', data:cwBars,  backgroundColor:cwColors, stack:'w', borderRadius:4, borderSkipped:false},
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}, tooltip:{
+      callbacks:{
+        label: c => c.datasetIndex===1 ? `${cwTotals[c.dataIndex]}억원` : ''
+      }
+    }},
+    scales:{
+      y:{
+        min:90, max:115,
+        title:{display:true, text:'억원', color:'#7a8499', font:{size:11}},
+        grid:{color:'#eef1f6'},
+        ticks:{callback:v=>`${v}억`}
+      },
+      x:{grid:{display:false}}
+    }
+  }
+});
+
+/* ================= 원가 초과 테이블 렌더 ================= */
+const overRate = (std,act) => {
+  const r=((act-std)/std*100);
+  const c = r>5?'var(--red)':'var(--orange)';
+  return `<span style="color:${c};font-weight:700;">+${r.toFixed(1)}%</span>`;
+};
+document.getElementById('planOverTbl').innerHTML=planOverData.map(r=>`
+  <tr><td class="left">${r[0]}</td><td class="num">${fmt(r[1])}</td><td class="num">${fmt(r[2])}</td><td>${overRate(r[1],r[2])}</td></tr>`).join('');
+document.getElementById('stdOverTbl').innerHTML=stdOverData.map(r=>`
+  <tr><td class="left">${r[0]}</td><td class="num">${fmt(r[1])}</td><td class="num">${fmt(r[2])}</td><td>${overRate(r[1],r[2])}</td></tr>`).join('');
+document.getElementById('totalOverTbl').innerHTML=totalOverData.map(r=>`
+  <tr><td class="left">${r[0]}</td><td class="num">${fmt(r[1])}</td><td class="num">${fmt(r[2])}</td><td>${overRate(r[1],r[2])}</td></tr>`).join('');
+
+/* ================= 워터폴 ================= */
+let waterChart=null;
+const waterKeys=Object.keys(waterData);
+function drawWater(model){
+  const d=waterData[model];
+  const labels=['기획원가','표준원가','목표원가','실제원가'];
+  const vals=[d.plan,d.std,d.target,d.actual];
+  const bases=[], bars=[], colors=[];
+  let prev=0;
+  vals.forEach((v,i)=>{
+    if(i===0){bases.push(0);bars.push(v);colors.push('#234b8a');}
+    else{
+      const lo=Math.min(prev,v), hi=Math.max(prev,v);
+      bases.push(lo);bars.push(hi-lo);
+      colors.push(v<=prev?'#22a663':'#e2453c');
+    }
+    prev=v;
+  });
+  bases[3]=0;bars[3]=vals[3];colors[3]='#f08a24';
+  const cfg={
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'base',data:bases,backgroundColor:'transparent',stack:'w'},
+      {label:'원가',data:bars,backgroundColor:colors,stack:'w',borderRadius:4},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.datasetIndex===1?fmt(vals[c.dataIndex])+'만원':''}}},
+      scales:{y:{title:{display:true,text:'만원'},grid:{color:'#eef1f6'}},x:{grid:{display:false}}}}
+  };
+  if(waterChart)waterChart.destroy();
+  waterChart=new Chart(document.getElementById('waterChart'),cfg);
+  const saving=d.plan-d.actual;
+  document.getElementById('waterNote').textContent=
+    `${model} · 기획원가 대비 ${fmt(saving)}만원 절감 (${(saving/d.plan*100).toFixed(1)}%) · 목표원가 대비 ${d.actual<=d.target?'달성':(fmt(d.actual-d.target)+'만원 초과')}`;
+}
+function buildWaterTabs(){
+  const box=document.getElementById('waterTabs');
+  box.innerHTML='';
+  waterKeys.forEach((k,i)=>{
+    const b=document.createElement('button');
+    b.className='tab'+(i===0?' active':'');b.textContent=k;
+    b.onclick=()=>{document.querySelectorAll('#waterTabs .tab').forEach(t=>t.classList.remove('active'));b.classList.add('active');drawWater(k);};
+    box.appendChild(b);
+  });
+}
+function openWaterfall(){buildWaterTabs();openModal('m-water');drawWater(waterKeys[0]);}
+
+/* ================= 모달 제어 ================= */
+function openModal(id){document.getElementById(id).classList.add('show');}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('show');}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.overlay.show').forEach(o=>o.classList.remove('show'));});
+
+/* ================= 기준 연월 화살표 ================= */
+function moveYM(dir){
+  const sel=document.getElementById('baseYM');
+  const idx=sel.selectedIndex+dir;
+  if(idx>=0&&idx<sel.options.length){sel.selectedIndex=idx;syncYMArrows();}
+}
+function syncYMArrows(){
+  const sel=document.getElementById('baseYM');
+  document.getElementById('ymPrev').style.opacity=sel.selectedIndex===0?'0.3':'1';
+  document.getElementById('ymNext').style.opacity=sel.selectedIndex===sel.options.length-1?'0.3':'1';
+}
+syncYMArrows();
+</script>
+</body>
+</html>
