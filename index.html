@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>원가 관리 대시보드</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
   :root{
     --blue-900:#1a3a6b; --blue-700:#234b8a; --blue-500:#2f6fd0; --blue-100:#e8f0fb;
@@ -24,17 +23,22 @@
   .wrap{padding:20px 28px 40px;max-width:1480px;margin:0 auto;}
 
   /* KPI */
-  .kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:20px;}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px;}
   .kpi{background:var(--card);border-radius:12px;padding:16px 16px 14px;box-shadow:0 1px 4px rgba(30,50,90,.08);
     border-top:3px solid var(--blue-500);position:relative;overflow:hidden;}
   .kpi .ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;
     font-size:18px;background:var(--blue-100);margin-bottom:10px;}
   .kpi .label{font-size:12px;color:var(--muted);margin-bottom:6px;}
-  .kpi .val{font-size:24px;font-weight:800;letter-spacing:-1px;}
-  .kpi .val small{font-size:13px;font-weight:600;color:var(--muted);margin-left:2px;}
+  .kpi .val{font-size:26px;font-weight:800;letter-spacing:-1px;}
+  .kpi .val small{font-size:13px;font-weight:600;margin-left:2px;}
+  .kpi .sub-info{font-size:12px;color:var(--muted);font-weight:600;margin-top:4px;}
   .kpi.accent-o{border-top-color:var(--orange);} .kpi.accent-o .ico{background:#fdeed9;color:var(--orange);}
   .kpi.accent-g{border-top-color:var(--green);} .kpi.accent-g .ico{background:#dcf3e8;color:var(--green);}
   .kpi.accent-r{border-top-color:var(--red);}   .kpi.accent-r .ico{background:#fbe0de;color:var(--red);}
+  .kpi.accent-k{border-top-color:#333;}
+  .kpi.accent-k .ico{background:#e8e8ee;color:#333;}
+  .kpi.accent-k .val{color:#1a1a2e;}
+  .kpi.accent-k .val small{color:#555;}
 
   /* Cards */
   .card{background:var(--card);border-radius:12px;box-shadow:0 1px 4px rgba(30,50,90,.08);margin-bottom:20px;}
@@ -48,20 +52,11 @@
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
 
   /* progress summary */
-  .summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
-  .sm{padding:6px 4px;}
-  .sm .t{font-size:12px;color:var(--muted);margin-bottom:8px;}
-  .sm .n{font-size:20px;font-weight:800;margin-bottom:8px;}
   .bar{height:8px;background:#eef1f6;border-radius:5px;overflow:hidden;}
   .bar > i{display:block;height:100%;border-radius:5px;background:var(--blue-500);}
   .bar.o>i{background:var(--orange);} .bar.g>i{background:var(--green);} .bar.r>i{background:var(--red);}
-  .pct{font-size:11px;color:var(--muted);margin-top:5px;text-align:right;}
 
-  .gauge-wrap{display:flex;gap:10px;}
-  .gauge-box{flex:1;text-align:center;}
-  .gauge-box h3{font-size:13px;color:var(--muted);margin-bottom:6px;}
   .chart-h{position:relative;height:230px;}
-  .gauge-h{position:relative;height:170px;}
 
   /* list summary */
   .mini-list{list-style:none;}
@@ -74,25 +69,228 @@
   .tag.warn{background:#fdeed9;color:var(--orange);}
   .tag.bad{background:#fbe0de;color:var(--red);}
 
-  /* modal */
-  .overlay{position:fixed;inset:0;background:rgba(15,25,50,.5);display:none;align-items:center;justify-content:center;z-index:50;}
-  .overlay.show{display:flex;}
-  .modal{background:#fff;border-radius:14px;width:min(880px,92vw);max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);}
-  .modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);
-    position:sticky;top:0;background:#fff;border-radius:14px 14px 0 0;}
-  .modal-head h2{font-size:16px;color:var(--blue-900);}
-  .x{background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted);line-height:1;}
-  .modal-body{padding:20px;}
-  .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
-  .tab{padding:7px 16px;border-radius:20px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);}
-  .tab.active{background:var(--blue-500);color:#fff;border-color:var(--blue-500);}
+  /* 알람 패널 */
+  .alarm-panel{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+  .alarm-box{border-radius:12px;padding:14px 18px;box-shadow:0 1px 4px rgba(30,50,90,.08);border-left:5px solid transparent;}
+  .alarm-box.red  {background:#fff5f5;border-left-color:var(--red);}
+  .alarm-box.yellow{background:#fffbf0;border-left-color:var(--orange);}
+  .alarm-box.green {background:#f0faf5;border-left-color:var(--green);}
+  .alarm-box .alarm-title{font-size:13px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+  .alarm-box .alarm-count{font-size:28px;font-weight:800;line-height:1.1;}
+  .alarm-box .alarm-sub{font-size:12px;margin-top:4px;font-weight:600;}
+  .alarm-box .alarm-badge{font-size:11px;padding:2px 8px;border-radius:12px;font-weight:700;display:inline-block;margin-top:6px;}
+  .alarm-box.red   .alarm-count{color:var(--red);}
+  .alarm-box.yellow .alarm-count{color:var(--orange);}
+  .alarm-box.green  .alarm-count{color:var(--green);}
+  .alarm-box.red   .alarm-badge{background:#fbe0de;color:var(--red);}
+  .alarm-box.yellow .alarm-badge{background:#fdeed9;color:var(--orange);}
+  .alarm-box.green  .alarm-badge{background:#dcf3e8;color:var(--green);}
+
+  /* 적자 기종 TOP 테이블 */
+  .loss-table-wrap{overflow-x:auto;}
   table{width:100%;border-collapse:collapse;font-size:13px;}
   th,td{padding:10px 12px;text-align:center;border-bottom:1px solid var(--line);}
   th{background:var(--blue-100);color:var(--blue-900);font-weight:700;}
   td.left,th.left{text-align:left;}
   tr:hover td{background:#fafbfe;}
   .num{font-variant-numeric:tabular-nums;}
+  .rank-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:800;}
+  .rank-1{background:#e2453c;color:#fff;}
+  .rank-2{background:#f08a24;color:#fff;}
+  .rank-3{background:#f5c842;color:#fff;}
+  .rank-n{background:#e6eaf1;color:#7a8499;}
+  .loss-rate-high{color:var(--red);font-weight:700;}
+  .loss-rate-mid{color:var(--orange);font-weight:700;}
+  .loss-rate-low{color:var(--muted);font-weight:600;}
+
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(15,25,50,.5);display:none;align-items:center;justify-content:center;z-index:50;}
+  .overlay.show{display:flex;}
+  .modal{background:#fff;border-radius:14px;width:min(1480px,98vw);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:#fff;border-radius:14px 14px 0 0;z-index:10;}
+  .modal-head h2{font-size:16px;color:var(--blue-900);}
+  .x{background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted);line-height:1;}
+  .modal-body{padding:20px;}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+  .tab{padding:7px 16px;border-radius:20px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);}
+  .tab.active{background:var(--blue-500);color:#fff;border-color:var(--blue-500);}
+  /* 상세 테이블 */
+  .detail-table-wrap{overflow-x:auto;}
+  .detail-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap;}
+  .detail-table th,.detail-table td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);border-right:1px solid var(--line);}
+  .detail-table th{background:var(--blue-100);color:var(--blue-900);font-weight:700;text-align:center;position:sticky;top:0;z-index:2;}
+  .detail-table th.group-direct{background:#ddeeff;color:#1a4a8a;}
+  .detail-table th.group-indirect{background:#e8f5e9;color:#1a5c2a;}
+  .detail-table td:first-child{text-align:left;font-weight:600;padding-left:8px;white-space:nowrap;}
+  .detail-table td:nth-child(2){text-align:center;}
+  .detail-table tr:hover td{background:#fafbfe;}
+  .detail-table .rate-bad{color:var(--red);font-weight:800;}
+  .detail-table .rate-ok{color:var(--green);font-weight:700;}
+  .detail-table .sig-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;flex-shrink:0;}
+
+  /* 사용 설명서 버튼 */
+  .help-btn{
+    background:rgba(255,255,255,.15);border:1.5px solid rgba(255,255,255,.4);
+    color:#fff;border-radius:8px;width:36px;height:36px;font-size:18px;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:.15s;position:relative;flex-shrink:0;
+  }
+  .help-btn:hover{background:rgba(255,255,255,.28);}
+  .help-btn .tooltip{
+    position:absolute;bottom:-34px;right:0;
+    background:rgba(20,35,70,.88);color:#fff;font-size:11px;font-weight:600;
+    padding:4px 9px;border-radius:6px;white-space:nowrap;pointer-events:none;
+    opacity:0;transition:opacity .15s;
+  }
+  .help-btn:hover .tooltip{opacity:1;}
+
+  /* 사용 설명서 모달 */
+  .guide-overlay{position:fixed;inset:0;background:rgba(15,25,50,.5);display:none;align-items:center;justify-content:center;z-index:100;}
+  .guide-overlay.show{display:flex;}
+  .guide-modal{background:#fff;border-radius:16px;width:min(480px,92vw);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+  .guide-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px 14px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:#fff;border-radius:16px 16px 0 0;}
+  .guide-head h2{font-size:17px;font-weight:800;color:var(--blue-900);}
+  .guide-body{padding:20px 22px 24px;}
+  .guide-section-title{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.5px;margin-bottom:14px;}
+  .signal-item{border-radius:12px;padding:16px 18px;margin-bottom:12px;}
+  .signal-item:last-child{margin-bottom:0;}
+  .signal-item.black{background:#1a1a2e;border-left:5px solid #333;}
+  .signal-item.red  {background:#fff5f5;border-left:5px solid var(--red);}
+  .signal-item.yellow{background:#fffbf0;border-left:5px solid var(--orange);}
+  .signal-item.green{background:#f0faf5;border-left:5px solid var(--green);}
+  .signal-item .sig-title{font-size:15px;font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:8px;}
+  .signal-item.black .sig-title{color:#fff;}
+  .signal-item.red   .sig-title{color:var(--red);}
+  .signal-item.yellow .sig-title{color:var(--orange);}
+  .signal-item.green  .sig-title{color:var(--green);}
+  .signal-item .sig-sub{font-size:13px;font-weight:700;margin-bottom:4px;}
+  .signal-item.black .sig-sub{color:#e0e0e0;}
+  .signal-item.red   .sig-sub{color:#c0392b;}
+  .signal-item.yellow .sig-sub{color:#c87000;}
+  .signal-item.green  .sig-sub{color:#1a7a4a;}
+  .signal-item .sig-desc{font-size:12px;line-height:1.6;}
+  .signal-item.black .sig-desc{color:#b0b0c0;}
+  .signal-item.red   .sig-desc{color:#7a4040;}
+  .signal-item.yellow .sig-desc{color:#7a5500;}
+  .signal-item.green  .sig-desc{color:#2a5a3a;}
+  .signal-item .sig-action{font-size:11px;font-weight:700;margin-top:8px;padding:4px 10px;border-radius:20px;display:inline-block;}
+  .signal-item.black .sig-action{background:rgba(255,255,255,.15);color:#fff;}
+  .signal-item.red   .sig-action{background:#fbe0de;color:var(--red);}
+  .signal-item.yellow .sig-action{background:#fdeed9;color:var(--orange);}
+  .signal-item.green  .sig-action{background:#dcf3e8;color:var(--green);}
+
+  /* 토글 버튼 */
+  .toggle-grp{display:flex;border-radius:7px;overflow:hidden;border:1.5px solid var(--blue-500);flex-shrink:0;}
+  .toggle-grp button{padding:5px 13px;border:none;background:#fff;cursor:pointer;font-size:12px;font-weight:700;color:var(--blue-500);transition:.12s;}
+  .toggle-grp button.active{background:var(--blue-500);color:#fff;}
+  .toggle-grp button:not(:last-child){border-right:1.5px solid var(--blue-500);}
+  /* 드롭다운 필터 */
+  .filter-sel{border:1.5px solid var(--line);border-radius:7px;padding:6px 30px 6px 10px;font-size:12px;font-weight:600;color:var(--text);
+    background:#fff url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%228%22 height=%225%22><path d=%22M0 0l4 5 4-5z%22 fill=%22%237a8499%22/></svg>') no-repeat right 10px center;
+    appearance:none;cursor:pointer;outline:none;}
+  .filter-sel:focus{border-color:var(--blue-500);}
+  /* ③ 슬라이드 패널 */
+  .tgt-section{display:flex;flex-direction:column;}
+  /* 차트행 */
+  .tgt-chart-row{padding:10px 18px 8px;}
+  /* 슬라이드 패널 — grid-template-rows 로 아래로 스르륵 */
+  .tgt-slide{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.4,0,.2,1);border-top:0px solid var(--blue-100);transition:grid-template-rows .4s cubic-bezier(.4,0,.2,1),border-top-color .4s;}
+  .tgt-slide.open{grid-template-rows:1fr;border-top:2px solid var(--blue-100);}
+  .tgt-slide-inner{overflow:hidden;min-height:0;}
+  /* 20% | 80% 분할 */
+  .tgt-panel-grid{display:grid;grid-template-columns:2fr 8fr;height:480px;}
+  .tgt-sum-panel{border-right:1px solid var(--line);background:#f7f9fe;padding:14px 12px;overflow-y:auto;}
+  .tgt-act-panel{display:flex;flex-direction:column;overflow:hidden;background:#fafbfe;}
+  .tgt-panel-inner{display:flex;flex-direction:column;height:100%;}
+  /* 패널 토글 버튼 */
+  .panel-tog{background:var(--blue-100);border:1.5px solid var(--blue-500);color:var(--blue-700);border-radius:7px;width:30px;height:30px;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;transition:.15s;}
+  .panel-tog:hover{background:var(--blue-500);color:#fff;}
+  /* 패널 헤더 */
+  .panel-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:#fff;flex-shrink:0;}
+  .panel-head h3{font-size:14px;font-weight:800;color:var(--blue-900);}
+  /* 태스크 목록 */
+  .task-list{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;}
+  .task-card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(30,50,90,.08);border-left:4px solid #ccc;font-size:12px;}
+  .task-card.s-plan{border-left-color:#3b82f6;}
+  .task-card.s-doing{border-left-color:#eab308;}
+  .task-card.s-late{border-left-color:#ef4444;}
+  .task-card.s-done{border-left-color:#22c55e;}
+  .st-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px;display:inline-block;}
+  .st-plan{background:#dbeafe;color:#1d4ed8;}
+  .st-doing{background:#fef9c3;color:#a16207;}
+  .st-late{background:#fee2e2;color:#b91c1c;}
+  .st-done{background:#dcfce7;color:#15803d;}
+  .task-title{font-size:13px;font-weight:800;color:var(--blue-900);margin:6px 0 4px;}
+  .task-meta{display:flex;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:11px;margin-bottom:6px;}
+  .task-meta span{display:flex;align-items:center;gap:3px;}
+  .prog-wrap{height:5px;background:#eef1f6;border-radius:4px;overflow:hidden;margin:6px 0;}
+  .prog-fill{height:100%;border-radius:4px;background:var(--green);transition:width .3s;}
+  .act-list{margin:6px 0 4px;display:flex;flex-direction:column;gap:2px;}
+  .act-row{display:flex;align-items:baseline;gap:5px;font-size:11px;padding:1px 0;}
+  .act-done{color:#aaa;text-decoration:line-through;}
+  .act-todo{color:#444;}
+  .task-memo{font-size:11px;color:var(--muted);background:#f8f9fc;border-radius:6px;padding:5px 8px;margin-top:5px;border-left:3px solid var(--line);}
+  .task-actions{display:flex;gap:6px;margin-top:8px;justify-content:flex-end;}
+  .task-btn{border:none;border-radius:5px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer;}
+  .task-btn.edit{background:#e8f0fb;color:var(--blue-700);}
+  .task-btn.del{background:#fee2e2;color:#b91c1c;}
+  /* 입력 폼 */
+  .task-form{background:#fff;border-radius:10px;padding:14px;border:2px dashed var(--blue-500);margin-bottom:4px;flex-shrink:0;}
+  .form-r{margin-bottom:8px;}
+  .form-r label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:3px;}
+  .form-r input,.form-r select,.form-r textarea{width:100%;border:1.5px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12px;font-family:inherit;outline:none;box-sizing:border-box;}
+  .form-r input:focus,.form-r select:focus,.form-r textarea:focus{border-color:var(--blue-500);}
+  .form-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .act-inp-row{display:grid;grid-template-columns:1fr 110px 28px;gap:4px;margin-bottom:4px;align-items:center;}
+  .act-inp-row input{border:1.5px solid var(--line);border-radius:5px;padding:4px 7px;font-size:11px;font-family:inherit;outline:none;}
+  .act-inp-row input:focus{border-color:var(--blue-500);}
+  .act-del-btn{background:#fee2e2;border:none;border-radius:5px;color:#b91c1c;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;height:26px;}
+  .form-btns{display:flex;gap:6px;justify-content:flex-end;margin-top:10px;}
+  .btn-save{background:var(--blue-500);color:#fff;border:none;border-radius:7px;padding:6px 16px;font-size:12px;font-weight:700;cursor:pointer;}
+  .btn-cancel{background:#eef1f6;color:var(--muted);border:none;border-radius:7px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;}
+  /* ③ 재설계 */
+  .tgt-summary-card{border-radius:10px;border:1px solid var(--line);overflow:hidden;flex-shrink:0;font-size:12px;align-self:flex-start;}
+  .tgt-sum-head{padding:9px 12px;display:flex;justify-content:space-between;align-items:center;background:var(--blue-900);color:#fff;font-size:13px;font-weight:800;}
+  .sum-row{display:flex;justify-content:space-between;align-items:baseline;padding:7px 12px;border-bottom:1px solid var(--line);}
+  .sum-row:last-child{border-bottom:none;}
+  .sum-label{color:var(--muted);font-size:11px;}
+  .sum-val{font-weight:800;font-size:14px;}
+  /* VC 탭 */
+  .vc-tabs{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:#fff;flex-shrink:0;}
+  .vc-tab{padding:4px 10px;border-radius:16px;border:1px solid var(--line);cursor:pointer;font-size:11px;font-weight:700;color:var(--muted);background:#fff;transition:.12s;white-space:nowrap;}
+  .vc-tab.active{background:var(--blue-500);color:#fff;border-color:var(--blue-500);}
+  .vcb{display:inline-block;background:var(--blue-100);color:var(--blue-500);border-radius:10px;padding:0 5px;font-size:10px;margin-left:3px;}
+  .vc-tab.active .vcb{background:rgba(255,255,255,.25);color:#fff;}
+  /* 과제 테이블 */
+  .task-tbl{width:100%;border-collapse:collapse;font-size:12px;}
+  .task-tbl th{background:var(--blue-100);color:var(--blue-900);font-weight:700;padding:8px 10px;text-align:left;white-space:nowrap;position:sticky;top:0;z-index:1;border-bottom:1px solid var(--line);}
+  .task-tbl td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  .task-row{cursor:pointer;transition:background .1s;}
+  .task-row:hover td{background:#eef4ff;}
+  .task-row.expanded td{background:#e8f0fb;font-weight:600;}
+  .expand-cell{padding:0!important;border-bottom:2px solid var(--blue-100)!important;}
+  .expand-inner{padding:10px 14px;background:#f8f9fc;display:flex;flex-direction:column;gap:2px;}
+  .exp-act{display:flex;align-items:baseline;gap:5px;font-size:11px;padding:1px 0;}
+  .exp-done{color:#aaa;text-decoration:line-through;}
+  .exp-todo{color:#333;}
+  .mini-prog{height:5px;background:#eef1f6;border-radius:3px;overflow:hidden;width:72px;display:inline-block;vertical-align:middle;}
+  .mini-fill{height:100%;border-radius:3px;}
+  .due-warn{color:#ef4444!important;font-weight:700!important;}
+  /* 신호등 도넛 툴팁 */
+  .signal-tooltip{
+    position:fixed;background:#fff;border-radius:10px;
+    box-shadow:0 4px 20px rgba(30,50,90,.15);
+    padding:12px 16px;pointer-events:none;
+    opacity:0;transition:opacity .12s;
+    z-index:999;min-width:200px;
+    border:1px solid var(--line);
+    font-family:'Malgun Gothic','Segoe UI',sans-serif;
+    font-size:12px;
+  }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
 <header>
@@ -100,17 +298,28 @@
     <h1>원가 관리 대시보드</h1>
     <div class="sub">Cost Management Dashboard · 제조원가 절감 통합 모니터링</div>
   </div>
-  <div class="meta">
-    기준일 : 2026-05-31<br>
-    데이터 갱신 : 매일 06:00 (자동)
+  <div style="display:flex;align-items:center;gap:14px;">
+    <div class="meta">
+      기준일 : 2026-05-31<br>
+      데이터 갱신 : 매일 06:00 (자동)
+    </div>
+    <button class="help-btn" onclick="document.getElementById('guideOverlay').classList.add('show')" aria-label="사용 설명서">
+      📖
+      <span class="tooltip">사용 설명서</span>
+    </button>
   </div>
 </header>
 
 <div class="wrap">
 
-  <!-- 1. KPI -->
+  <!-- 기준 연월 선택 -->
   <div style="display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-bottom:8px;">
     <label style="font-size:13px;color:var(--muted);font-weight:600;">기준 연월</label>
+    <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--blue-700);cursor:pointer;
+      border:1.5px solid var(--blue-500);border-radius:6px;padding:4px 10px;background:#fff;user-select:none;">
+      <input type="checkbox" id="chkCumul" style="accent-color:var(--blue-500);width:14px;height:14px;cursor:pointer;">
+      누계
+    </label>
     <button id="ymPrev" onclick="moveYM(-1)" style="border:1.5px solid var(--blue-500);background:#fff;color:var(--blue-500);border-radius:6px;width:28px;height:28px;font-size:14px;cursor:pointer;font-weight:700;line-height:1;">‹</button>
     <select id="baseYM" onchange="syncYMArrows()" style="border:1.5px solid var(--blue-500);border-radius:7px;padding:5px 28px 5px 12px;font-size:13px;font-weight:700;color:var(--blue-700);background:#fff url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22><path d=%22M0 0l5 6 5-6z%22 fill=%22%232f6fd0%22/></svg>') no-repeat right 10px center;appearance:none;cursor:pointer;outline:none;">
       <option>2026 / 01</option>
@@ -121,442 +330,307 @@
     </select>
     <button id="ymNext" onclick="moveYM(1)" style="border:1.5px solid var(--blue-500);background:#fff;color:var(--blue-500);border-radius:6px;width:28px;height:28px;font-size:14px;cursor:pointer;font-weight:700;line-height:1;">›</button>
   </div>
+
+  <!-- KPI 카드 -->
   <div class="kpi-grid">
-    <div class="kpi accent-g">
-      <div class="ico" style="background:#dcf3e8;color:var(--green)">🏭</div><div class="label">관리대상</div>
-      <div class="val">15<small>대</small> <span style="font-size:14px;color:var(--muted);font-weight:600;">/ 80대</span></div>
-      <div style="font-size:12px;color:var(--green);font-weight:700;margin-top:4px;">비율 18.8%</div>
+    <!-- ① BLACK -->
+    <div class="kpi accent-k">
+      <div class="ico">⚫</div>
+      <div class="label">BLACK <span style="font-weight:400;font-size:11px;">(재료비 100% 초과)</span></div>
+      <div class="val">0<small>만원</small></div>
+      <div class="sub-info">0대 / 0기종</div>
     </div>
+    <!-- ② RED -->
     <div class="kpi accent-r">
-      <div class="ico">🚫</div><div class="label">기획원가 초과</div>
-      <div class="val" style="color:var(--red);">420<small>만원</small></div>
-      <div style="font-size:12px;color:var(--muted);font-weight:600;margin-top:4px;">1대 / 1종</div>
+      <div class="ico">🔴</div>
+      <div class="label">RED <span style="font-weight:400;font-size:11px;">(직접비 100% 초과)</span></div>
+      <div class="val" style="color:var(--red);">-47,832<small style="color:var(--red);">만원</small></div>
+      <div class="sub-info">14대 / 9기종</div>
     </div>
+    <!-- ③ 기획원가 초과 -->
     <div class="kpi accent-o">
-      <div class="ico">⚠️</div><div class="label">표준원가 초과</div>
-      <div class="val" style="color:var(--orange);">370<small>만원</small></div>
-      <div style="font-size:12px;color:var(--muted);font-weight:600;margin-top:4px;">2대 / 1종</div>
+      <div class="ico">🚫</div>
+      <div class="label">기획원가 초과 <span style="font-weight:400;font-size:11px;">(기획 대비 실적)</span></div>
+      <div class="val" style="color:var(--orange);">-3,700<small style="color:var(--orange);">만원</small></div>
+      <div class="sub-info">21대 / 17기종</div>
     </div>
-    <div class="kpi accent-r">
-      <div class="ico">📉</div><div class="label">총원가 100% 초과</div>
-      <div class="val" style="color:var(--red);">2,010<small>만원</small></div>
-      <div style="font-size:12px;color:var(--muted);font-weight:600;margin-top:4px;">12대 / 2종</div>
-    </div>
+    <!-- ④ 원가 절감 활동 기종 -->
     <div class="kpi">
-      <div class="ico">🎯</div><div class="label">원가 절감 활동 기종</div>
-      <div class="val">3<small>종</small></div>
-    </div>
-    <div class="kpi accent-g">
-      <div class="ico" style="background:#dcf3e8;color:var(--green)">💰</div><div class="label">목표절감액</div>
-      <div class="val">7<small>억</small> <span style="font-size:14px;color:var(--muted);font-weight:600;">/ 10억원</span></div>
-      <div style="font-size:12px;color:var(--green);font-weight:700;margin-top:4px;">달성률 70.0%</div>
+      <div class="ico" style="background:var(--blue-100);color:var(--blue-500);">✂️</div>
+      <div class="label">원가 절감 활동 기종 <span style="font-weight:400;font-size:11px;">(목표 절감액)</span></div>
+      <div class="val" style="color:var(--blue-500);">668<small style="color:var(--blue-500);">만원</small></div>
+      <div class="sub-info">1기종</div>
     </div>
   </div>
 
-  <!-- 3. 중단 2분할 -->
-  <div class="row2" style="align-items:start;">
+  <!-- ①② 나란히 배치 -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:stretch;margin-bottom:20px;">
 
-    <!-- 좌측: 원가 흐름 분석 워터폴 -->
-    <div class="card">
+    <!-- ① 기종별 원가 현황 (당월) -->
+    <div class="card" style="margin-bottom:0;">
       <div class="card-head">
-        <h2>원가 흐름 분석</h2>
-        <button class="btn" onclick="openModal('m-region')">상세보기</button>
+        <h2>기종별 원가 현황 <span style="font-size:12px;color:var(--muted);font-weight:400;">(당월)</span></h2>
+        <button class="btn" onclick="openSignalDetail()">상세보기</button>
       </div>
       <div class="card-body">
-        <div style="position:relative;height:300px;">
-          <canvas id="costWaterfall"></canvas>
+        <div style="display:flex;align-items:center;gap:20px;">
+
+          <!-- 도넛 차트 -->
+          <div style="position:relative;width:200px;height:200px;flex-shrink:0;">
+            <canvas id="signalDonut"></canvas>
+          </div>
+
+          <!-- 범례 -->
+          <div style="flex:1;display:flex;flex-direction:column;gap:12px;">
+
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:12px;height:12px;border-radius:3px;background:#1a1a1a;flex-shrink:0;border:1px solid #ccc;"></div>
+              <div style="flex:1;">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
+                  <span style="font-size:12px;font-weight:700;">⚫ BLACK</span>
+                  <span style="font-size:11px;color:var(--muted);">0대 · 0기종 · <b>0.0%</b></span>
+                </div>
+                <div class="bar"><i style="width:0%"></i></div>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:12px;height:12px;border-radius:3px;background:#ef4444;flex-shrink:0;"></div>
+              <div style="flex:1;">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
+                  <span style="font-size:12px;font-weight:700;">🔴 RED</span>
+                  <span style="font-size:11px;color:var(--muted);">14대 · 9기종 · <b style="color:#ef4444;">17.7%</b></span>
+                </div>
+                <div class="bar"><i style="width:17.7%;background:#ef4444;"></i></div>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:12px;height:12px;border-radius:3px;background:#eab308;flex-shrink:0;"></div>
+              <div style="flex:1;">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
+                  <span style="font-size:12px;font-weight:700;">🟡 YELLOW</span>
+                  <span style="font-size:11px;color:var(--muted);">33대 · 8기종 · <b style="color:#eab308;">41.8%</b></span>
+                </div>
+                <div class="bar"><i style="width:41.8%;background:#eab308;"></i></div>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:12px;height:12px;border-radius:3px;background:#22c55e;flex-shrink:0;"></div>
+              <div style="flex:1;">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
+                  <span style="font-size:12px;font-weight:700;">🟢 GREEN</span>
+                  <span style="font-size:11px;color:var(--muted);">32대 · 20기종 · <b style="color:#22c55e;">40.5%</b></span>
+                </div>
+                <div class="bar"><i style="width:40.5%;background:#22c55e;"></i></div>
+              </div>
+            </div>
+
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- 우측: 3개 원가 초과 카드 세로 배치 -->
-    <div style="display:flex;flex-direction:column;gap:14px;">
-
-      <!-- 기획원가 초과 -->
-      <div class="card" style="margin-bottom:0;">
-        <div class="card-head">
-          <h2 style="color:var(--red);">🔴 기획원가 초과</h2>
-          <button class="btn" style="background:var(--red);" onclick="openModal('m-plan-over')">상세보기</button>
+    <!-- ② 총원가 TOP 5 (당월) -->
+    <div class="card" style="margin-bottom:0;">
+      <div class="card-head">
+        <h2>총원가 TOP 5 <span style="font-size:12px;color:var(--muted);font-weight:400;">(당월)</span></h2>
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div style="font-size:12px;font-weight:600;display:flex;gap:10px;align-items:center;color:var(--muted);">
+            <span style="display:flex;align-items:center;gap:4px;">
+              <span style="display:inline-block;width:10px;height:10px;background:#ef4444;border-radius:2px;"></span>직접비
+            </span>
+            <span style="display:flex;align-items:center;gap:4px;">
+              <span style="display:inline-block;width:10px;height:10px;background:#1e3a5f;border-radius:2px;"></span>간접비
+            </span>
+          </div>
+          <button class="btn" onclick="openTop5All()">전체보기</button>
         </div>
-        <div class="card-body">
-          <div style="display:flex;align-items:center;gap:18px;">
-            <div>
-              <div style="font-size:28px;font-weight:800;color:var(--red);">1<span style="font-size:14px;color:var(--muted);font-weight:600;">대</span>
-              <span style="font-size:14px;color:var(--muted);font-weight:600;margin-left:6px;">/ 1종</span></div>
-              <div style="font-size:12px;color:var(--muted);margin-top:2px;">생산완료 80대 중 초과</div>
-            </div>
-            <div style="flex:1;">
-              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px;"><span>초과 비율</span><span style="color:var(--red);font-weight:700;">1.1%</span></div>
-              <div class="bar r"><i style="width:1.1%"></i></div>
+      </div>
+      <div class="card-body">
+        <div style="position:relative;height:230px;">
+          <canvas id="top5Chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ③ 목표 VS 실적 원가 비교 -->
+  <div class="card" style="overflow:hidden;">
+    <div class="card-head">
+      <h2>목표 VS 실적 원가 비교 <span style="font-size:12px;color:var(--muted);font-weight:400;">(당월 · 단위: 천원)</span> <span style="font-size:12px;font-weight:700;color:var(--blue-500);background:var(--blue-100);padding:2px 9px;border-radius:20px;margin-left:4px;">TOP 5</span></h2>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="toggle-grp">
+          <button id="btnOptOn" class="active" onclick="setOptToggle(true)">옵션포함</button>
+          <button id="btnOptOff" onclick="setOptToggle(false)">옵션제외</button>
+        </div>
+        <button class="btn" onclick="openTargetDetail()">상세보기</button>
+        <button class="btn" style="background:#f0f4ff;color:var(--blue-700);border:1.5px solid var(--blue-500);font-weight:700;" onclick="toggleProjectPanel()" id="panelTogBtn">절감활동 조회</button>
+      </div>
+    </div>
+    <!-- 필터 -->
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 18px 0;">
+      <label style="font-size:12px;color:var(--muted);font-weight:600;">신호등</label>
+      <select id="tgtSigSel" class="filter-sel" onchange="onTgtSigChange()">
+        <option value="ALL">전체</option>
+        <option value="BLACK">⚫ BLACK</option>
+        <option value="RED">🔴 RED</option>
+        <option value="YELLOW" selected>🟡 YELLOW</option>
+        <option value="GREEN">🟢 GREEN</option>
+      </select>
+      <label style="font-size:12px;color:var(--muted);font-weight:600;">기종명</label>
+      <select id="tgtModelSel" class="filter-sel" onchange="onTgtModelChange()"></select>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:6px;background:#dcf3e8;border-radius:20px;padding:4px 12px;">
+        <span style="font-size:11px;color:var(--green);">✂️</span>
+        <span style="font-size:12px;font-weight:700;color:var(--green);">절감 활동 기종</span>
+      </div>
+    </div>
+    <!-- 요약카드(좌) + 차트(우) — 항상 표시 -->
+    <div class="tgt-chart-row" style="display:flex;align-items:flex-start;gap:12px;">
+      <!-- 좌: 미니 요약 카드 -->
+      <div style="width:190px;flex-shrink:0;">
+        <div id="tgtSummaryCard" class="tgt-summary-card"></div>
+      </div>
+      <!-- 우: 차트 -->
+      <div style="flex:1;min-width:0;">
+        <div id="tgtChartWrap" style="position:relative;height:340px;">
+          <canvas id="targetChart"></canvas>
+          <div id="tgtTooltip" style="display:none;position:absolute;pointer-events:none;background:rgba(255,255,255,.97);border:1px solid #e6eaf1;border-radius:8px;padding:10px 13px;font-size:12px;font-family:'Malgun Gothic',sans-serif;box-shadow:0 4px 16px rgba(30,50,90,.13);min-width:190px;z-index:99;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 슬라이드 패널 (아래로 스르륵) -->
+    <div class="tgt-slide" id="tgtLayout">
+      <div class="tgt-slide-inner">
+        <div class="tgt-panel-grid">
+          <!-- 좌 20%: 공간 (요약 카드는 차트 좌측에 상시 표시) -->
+          <div class="tgt-sum-panel" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;"></div>
+          <!-- 우 80%: 절감 활동 관리 -->
+          <div class="tgt-act-panel">
+            <div class="tgt-panel-inner">
+              <div class="panel-head">
+                <h3>✂️ 절감 활동 관리 <span style="font-size:11px;color:var(--muted);font-weight:600;">(밸류체인)</span></h3>
+                <button class="btn" style="font-size:12px;padding:5px 12px;" onclick="openTaskForm()">+ 새 과제</button>
+              </div>
+              <div class="vc-tabs" id="vcTabs">
+                <button class="vc-tab active" onclick="setVcTab('ALL',this)">전체 <span class="vcb" id="vcb-ALL"></span></button>
+                <button class="vc-tab" onclick="setVcTab('구매',this)">🛒 구매 <span class="vcb" id="vcb-구매"></span></button>
+                <button class="vc-tab" onclick="setVcTab('생산',this)">🏭 생산 <span class="vcb" id="vcb-생산"></span></button>
+                <button class="vc-tab" onclick="setVcTab('설계',this)">📐 설계 <span class="vcb" id="vcb-설계"></span></button>
+                <button class="vc-tab" onclick="setVcTab('판관비',this)">💰 판관비 <span class="vcb" id="vcb-판관비"></span></button>
+                <button class="vc-tab" onclick="setVcTab('기타',this)">🔧 기타 <span class="vcb" id="vcb-기타"></span></button>
+              </div>
+              <div style="flex:1;overflow-y:auto;padding:10px 16px 12px;">
+                <div id="taskFormWrap" style="display:none;margin-bottom:8px;"></div>
+                <div id="taskTableWrap"></div>
+              </div>
             </div>
           </div>
         </div>
       </div>
+    </div>
+  </div>
 
-      <!-- 표준원가 초과 -->
-      <div class="card" style="margin-bottom:0;">
-        <div class="card-head">
-          <h2 style="color:var(--red);">🔴 표준원가 초과</h2>
-          <button class="btn" style="background:var(--red);" onclick="openModal('m-std-over')">상세보기</button>
+</div>
+
+<!-- ① 상세보기 모달 -->
+<div class="overlay" id="m-signal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>기종별 원가 현황 상세 <span style="font-size:13px;color:var(--muted);font-weight:400;">(당월 · 단위: 천원)</span></h2>
+      <button class="x" onclick="closeModal('m-signal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="tabs" id="sigTabs"></div>
+      <div id="sigDetail"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ③ 상세보기 모달 -->
+<div class="overlay" id="m-target-detail">
+  <div class="modal" style="width:min(1100px,96vw);">
+    <div class="modal-head">
+      <h2 id="tgtDetailTitle">목표 VS 실적 상세 <span style="font-size:13px;color:var(--muted);font-weight:400;"></span></h2>
+      <button class="x" onclick="closeModal('m-target-detail')">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="tgtDetailBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ② 전체보기 모달 -->
+<div class="overlay" id="m-top5all">
+  <div class="modal" style="width:min(1440px,97vw);">
+    <div class="modal-head">
+      <h2>총원가 전체보기 <span style="font-size:13px;color:var(--muted);font-weight:400;">(당월 · 총원가율 내림차순 · 단위: 천원)</span></h2>
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="font-size:12px;font-weight:600;display:flex;gap:10px;align-items:center;color:var(--muted);">
+          <span style="display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;background:#ef4444;border-radius:2px;"></span>직접비</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;background:#1e3a5f;border-radius:2px;"></span>간접비</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#ef4444;"></span>RED</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#eab308;"></span>YELLOW</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;"></span>GREEN</span>
         </div>
-        <div class="card-body">
-          <div style="display:flex;align-items:center;gap:18px;">
-            <div>
-              <div style="font-size:28px;font-weight:800;color:var(--red);">2<span style="font-size:14px;color:var(--muted);font-weight:600;">대</span>
-              <span style="font-size:14px;color:var(--muted);font-weight:600;margin-left:6px;">/ 1종</span></div>
-              <div style="font-size:12px;color:var(--muted);margin-top:2px;">생산완료 80대 중 초과</div>
-            </div>
-            <div style="flex:1;">
-              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px;"><span>초과 비율</span><span style="color:var(--red);font-weight:700;">2.2%</span></div>
-              <div class="bar r"><i style="width:2.2%"></i></div>
-            </div>
-          </div>
+        <button class="x" onclick="closeModal('m-top5all')">×</button>
+      </div>
+    </div>
+    <div class="modal-body" style="padding:16px 20px 20px;">
+      <div style="overflow-x:auto;overflow-y:hidden;">
+        <div id="allChartWrap" style="height:380px;position:relative;">
+          <canvas id="allModelsChart"></canvas>
         </div>
       </div>
+    </div>
+  </div>
+</div>
 
-      <!-- 총원가 100% 초과 -->
-      <div class="card" style="margin-bottom:0;">
-        <div class="card-head">
-          <h2 style="color:var(--red);">🔴 총원가 100% 초과</h2>
-          <button class="btn" style="background:var(--red);" onclick="openModal('m-total-over')">상세보기</button>
-        </div>
-        <div class="card-body">
-          <div style="display:flex;align-items:center;gap:18px;">
-            <div>
-              <div style="font-size:28px;font-weight:800;color:var(--red);">12<span style="font-size:14px;color:var(--muted);font-weight:600;">대</span>
-              <span style="font-size:14px;color:var(--muted);font-weight:600;margin-left:6px;">/ 2종</span></div>
-              <div style="font-size:12px;color:var(--muted);margin-top:2px;">생산완료 80대 중 초과</div>
-            </div>
-            <div style="flex:1;">
-              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px;"><span>초과 비율</span><span style="color:var(--red);font-weight:700;">13.3%</span></div>
-              <div class="bar r"><i style="width:13.3%"></i></div>
-            </div>
-          </div>
-        </div>
+<!-- 사용 설명서 모달 -->
+<div class="guide-overlay" id="guideOverlay">
+  <div class="guide-modal">
+    <div class="guide-head">
+      <h2>📖 사용 설명서</h2>
+      <button class="x" onclick="document.getElementById('guideOverlay').classList.remove('show')">×</button>
+    </div>
+    <div class="guide-body">
+      <div class="guide-section-title">원가 신호등 기준</div>
+
+      <div class="signal-item black">
+        <div class="sig-title">⚫ BLACK</div>
+        <div class="sig-sub">재료비 100% 초과</div>
+        <div class="sig-desc">재료비만으로 생산액을 초과한 상태<br>가장 심각한 원가 위험 단계</div>
+        <span class="sig-action">긴급 대응 필요</span>
       </div>
 
-    </div>
-  </div>
+      <div class="signal-item red">
+        <div class="sig-title">🔴 RED</div>
+        <div class="sig-sub">직접비 100% 초과</div>
+        <div class="sig-desc">직접비(재료비 + 가공비 + 조립비)가<br>생산액을 초과한 상태</div>
+        <span class="sig-action">즉각 원인 분석 및 대응 필요</span>
+      </div>
 
-  <!-- 4. 하단: 주요 절감활동 (전체 너비) -->
-  <!-- 절감활동 섹션은 위에 이미 있으므로 유지 -->
+      <div class="signal-item yellow">
+        <div class="sig-title">🟡 YELLOW</div>
+        <div class="sig-sub">총원가 100% 초과</div>
+        <div class="sig-desc">간접비 포함 총원가가<br>생산액을 초과한 상태</div>
+        <span class="sig-action">원가 절감 활동 필요</span>
+      </div>
 
-</div>
-
-<!-- ===== Modals ===== -->
-
-<!-- Waterfall -->
-<div class="overlay" id="m-water">
-  <div class="modal">
-    <div class="modal-head"><h2>기종별 원가 워터폴 (기획→표준→목표→실제)</h2><button class="x" onclick="closeModal('m-water')">×</button></div>
-    <div class="modal-body">
-      <div class="tabs" id="waterTabs"></div>
-      <div class="chart-h" style="height:300px"><canvas id="waterChart"></canvas></div>
-      <p style="font-size:12px;color:var(--muted);margin-top:12px;text-align:center;" id="waterNote"></p>
-    </div>
-  </div>
-</div>
-
-<!-- 지역별 생산완료 상세 -->
-<div class="overlay" id="m-region">
-  <div class="modal">
-    <div class="modal-head"><h2>지역별 생산완료 상세</h2><button class="x" onclick="closeModal('m-region')">×</button></div>
-    <div class="modal-body">
-      <table>
-        <thead><tr><th class="left">지역</th><th>생산완료(대)</th><th>비율</th></tr></thead>
-        <tbody id="regionTbl"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<!-- 기획원가 초과 상세 -->
-<div class="overlay" id="m-plan-over">
-  <div class="modal">
-    <div class="modal-head"><h2>기획원가 초과 상세</h2><button class="x" onclick="closeModal('m-plan-over')">×</button></div>
-    <div class="modal-body">
-      <table>
-        <thead><tr><th class="left">장비명</th><th>기획원가(만원)</th><th>실적원가(만원)</th><th>초과율</th></tr></thead>
-        <tbody id="planOverTbl"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<!-- 표준원가 초과 상세 -->
-<div class="overlay" id="m-std-over">
-  <div class="modal">
-    <div class="modal-head"><h2>표준원가 초과 상세</h2><button class="x" onclick="closeModal('m-std-over')">×</button></div>
-    <div class="modal-body">
-      <table>
-        <thead><tr><th class="left">장비명</th><th>표준원가(만원)</th><th>실적원가(만원)</th><th>초과율</th></tr></thead>
-        <tbody id="stdOverTbl"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<!-- 총원가 100% 초과 상세 -->
-<div class="overlay" id="m-total-over">
-  <div class="modal">
-    <div class="modal-head"><h2>총원가 100% 초과 상세</h2><button class="x" onclick="closeModal('m-total-over')">×</button></div>
-    <div class="modal-body">
-      <table>
-        <thead><tr><th class="left">장비명</th><th>기준원가(만원)</th><th>실적원가(만원)</th><th>초과율</th></tr></thead>
-        <tbody id="totalOverTbl"></tbody>
-      </table>
+      <div class="signal-item green">
+        <div class="sig-title">🟢 GREEN</div>
+        <div class="sig-sub">총원가 100% 미만</div>
+        <div class="sig-desc">정상 수익 발생 상태</div>
+        <span class="sig-action">정상</span>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
-/* ================= 샘플 데이터 ================= */
-const fmt = n => n.toLocaleString('ko-KR');
-
-// 지역별 생산완료
-const regionData = [
-  {region:"민수",  cnt:30, color:"#2f6fd0"},
-  {region:"HMA",  cnt:20, color:"#22a663"},
-  {region:"HME",  cnt:10, color:"#f08a24"},
-  {region:"HAP",  cnt:10, color:"#9b5de5"},
-  {region:"HMV",  cnt:8,  color:"#e2453c"},
-  {region:"HMD",  cnt:0,  color:"#7a8499"},
-  {region:"HMI",  cnt:2,  color:"#f5a623"},
-];
-const totalProd = regionData.reduce((s,r)=>s+r.cnt,0);
-
-// 기획원가 초과 (1대 / 1종)
-const planOverData = [
-  ["RF-580 냉장고 A타입", 8000, 8420],
-];
-
-// 표준원가 초과 (2대 / 1종)
-const stdOverData = [
-  ["AC-330 에어컨 B타입", 5800, 6050],
-  ["AC-330 에어컨 C타입", 5800, 5920],
-];
-
-// 총원가 100% 초과 (12대 / 2종)
-const totalOverData = [
-  ["SX-100 세탁기 #01", 3950, 4120],
-  ["SX-100 세탁기 #02", 3950, 4080],
-  ["SX-100 세탁기 #03", 3950, 4200],
-  ["SX-100 세탁기 #04", 3950, 4060],
-  ["SX-100 세탁기 #05", 3950, 4010],
-  ["SX-100 세탁기 #06", 3950, 4150],
-  ["SX-100 세탁기 #07", 3950, 4090],
-  ["DV-220 건조기 #01", 5300, 5480],
-  ["DV-220 건조기 #02", 5300, 5620],
-  ["DV-220 건조기 #03", 5300, 5510],
-  ["DV-220 건조기 #04", 5300, 5390],
-  ["DV-220 건조기 #05", 5300, 5450],
-];
-
-// 워터폴 (기종별)
-const waterData = {
-  "SX-100 세탁기": {plan:4200, std:3950, target:3700, actual:3820},
-  "DV-220 건조기": {plan:5600, std:5300, target:5000, actual:4980},
-  "RF-580 냉장고": {plan:8800, std:8400, target:8000, actual:8260},
-  "AC-330 에어컨": {plan:6100, std:5800, target:5400, actual:5520},
-};
-
-/* ================= 지역 상세 테이블 (모달용) ================= */
-document.getElementById('regionTbl').innerHTML=regionData.map(r=>`
-  <tr><td class="left">${r.region}</td><td class="num">${r.cnt}</td><td class="num">${(r.cnt/totalProd*100).toFixed(1)}%</td></tr>
-`).join('');
-
-/* ================= 원가 흐름 분석 워터폴 ================= */
-const cwData = [
-  {label:'기획원가', total:100, delta:null,  color:'#2f6fd0'},
-  {label:'표준원가', total:105, delta:+5,    color:'#e2453c'},
-  {label:'실적원가', total:107, delta:+2,    color:'#e2453c'},
-  {label:'목표원가', total:100, delta:-7,    color:'#22a663'},
-];
-const cwBases  = cwData.map((d,i) => i===0 ? 0 : d.delta>=0 ? d.total-d.delta : d.total);
-const cwBars   = cwData.map(d => d.delta===null ? d.total : Math.abs(d.delta));
-const cwColors = cwData.map(d => d.color);
-const cwTotals = cwData.map(d => d.total);
-
-const cwPlugin = {
-  id:'cwPlugin',
-  afterDraw(chart){
-    const ctx = chart.ctx;
-    const meta0 = chart.getDatasetMeta(0);
-    const meta1 = chart.getDatasetMeta(1);
-    const yAxis = chart.scales.y;
-
-    cwData.forEach((d,i)=>{
-      const b0 = meta0.data[i];
-      const b1 = meta1.data[i];
-      const bw = b1.width;
-      const cx = b1.x;
-
-      // 막대 꼭대기 Y
-      const topY = Math.min(b0.y, b1.y);
-
-      // 합계 금액 라벨 (막대 위)
-      ctx.save();
-      ctx.font = 'bold 13px "Malgun Gothic",sans-serif';
-      ctx.fillStyle = '#1a3a6b';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(`${d.total}억`, cx, topY - 4);
-      ctx.restore();
-
-      // 증감 라벨 (막대 안)
-      if(d.delta !== null){
-        const sign = d.delta > 0 ? '+' : '';
-        const midY = (b0.y + b1.y) / 2;
-        ctx.save();
-        ctx.font = 'bold 11px "Malgun Gothic",sans-serif';
-        ctx.fillStyle = '#fff';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`${sign}${d.delta}억`, cx, midY);
-        ctx.restore();
-      }
-
-      // 이전 막대 꼭대기에서 현재 막대 밑바닥으로 점선 연결
-      if(i > 0){
-        const pb0 = meta0.data[i-1];
-        const pb1 = meta1.data[i-1];
-        const prevTopY = Math.min(pb0.y, pb1.y);
-        const curBaseY = d.delta >= 0 ? yAxis.getPixelForValue(d.total - d.delta) : yAxis.getPixelForValue(d.total);
-        const prevRx = pb1.x + pb1.width / 2;
-        const curLx  = b1.x  - b1.width / 2;
-
-        ctx.save();
-        ctx.setLineDash([4,4]);
-        ctx.strokeStyle = '#c0c8d8';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(prevRx, prevTopY);
-        ctx.lineTo(curLx,  prevTopY);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-
-        // 화살표 (삼각형)
-        const arrowColor = d.delta > 0 ? '#e2453c' : '#22a663';
-        const arrowX = cx;
-        const arrowTip = topY - 1;
-        const arrowDir = d.delta > 0 ? 1 : -1; // 1=위, -1=아래 기준 → 화살표 방향
-        ctx.save();
-        ctx.fillStyle = arrowColor;
-        ctx.beginPath();
-        if(d.delta > 0){
-          ctx.moveTo(arrowX, arrowTip);
-          ctx.lineTo(arrowX - 6, arrowTip + 10);
-          ctx.lineTo(arrowX + 6, arrowTip + 10);
-        } else {
-          const btm = Math.max(b0.y, b1.y) + 1;
-          ctx.moveTo(arrowX, btm);
-          ctx.lineTo(arrowX - 6, btm - 10);
-          ctx.lineTo(arrowX + 6, btm - 10);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-    });
-  }
-};
-
-new Chart(document.getElementById('costWaterfall'),{
-  type:'bar',
-  plugins:[cwPlugin],
-  data:{
-    labels: cwData.map(d=>d.label),
-    datasets:[
-      {label:'base', data:cwBases, backgroundColor:'transparent', stack:'w'},
-      {label:'원가', data:cwBars,  backgroundColor:cwColors, stack:'w', borderRadius:4, borderSkipped:false},
-    ]
-  },
-  options:{
-    responsive:true, maintainAspectRatio:false,
-    plugins:{legend:{display:false}, tooltip:{
-      callbacks:{
-        label: c => c.datasetIndex===1 ? `${cwTotals[c.dataIndex]}억원` : ''
-      }
-    }},
-    scales:{
-      y:{
-        min:90, max:115,
-        title:{display:true, text:'억원', color:'#7a8499', font:{size:11}},
-        grid:{color:'#eef1f6'},
-        ticks:{callback:v=>`${v}억`}
-      },
-      x:{grid:{display:false}}
-    }
-  }
-});
-
-/* ================= 원가 초과 테이블 렌더 ================= */
-const overRate = (std,act) => {
-  const r=((act-std)/std*100);
-  const c = r>5?'var(--red)':'var(--orange)';
-  return `<span style="color:${c};font-weight:700;">+${r.toFixed(1)}%</span>`;
-};
-document.getElementById('planOverTbl').innerHTML=planOverData.map(r=>`
-  <tr><td class="left">${r[0]}</td><td class="num">${fmt(r[1])}</td><td class="num">${fmt(r[2])}</td><td>${overRate(r[1],r[2])}</td></tr>`).join('');
-document.getElementById('stdOverTbl').innerHTML=stdOverData.map(r=>`
-  <tr><td class="left">${r[0]}</td><td class="num">${fmt(r[1])}</td><td class="num">${fmt(r[2])}</td><td>${overRate(r[1],r[2])}</td></tr>`).join('');
-document.getElementById('totalOverTbl').innerHTML=totalOverData.map(r=>`
-  <tr><td class="left">${r[0]}</td><td class="num">${fmt(r[1])}</td><td class="num">${fmt(r[2])}</td><td>${overRate(r[1],r[2])}</td></tr>`).join('');
-
-/* ================= 워터폴 ================= */
-let waterChart=null;
-const waterKeys=Object.keys(waterData);
-function drawWater(model){
-  const d=waterData[model];
-  const labels=['기획원가','표준원가','목표원가','실제원가'];
-  const vals=[d.plan,d.std,d.target,d.actual];
-  const bases=[], bars=[], colors=[];
-  let prev=0;
-  vals.forEach((v,i)=>{
-    if(i===0){bases.push(0);bars.push(v);colors.push('#234b8a');}
-    else{
-      const lo=Math.min(prev,v), hi=Math.max(prev,v);
-      bases.push(lo);bars.push(hi-lo);
-      colors.push(v<=prev?'#22a663':'#e2453c');
-    }
-    prev=v;
-  });
-  bases[3]=0;bars[3]=vals[3];colors[3]='#f08a24';
-  const cfg={
-    type:'bar',
-    data:{labels,datasets:[
-      {label:'base',data:bases,backgroundColor:'transparent',stack:'w'},
-      {label:'원가',data:bars,backgroundColor:colors,stack:'w',borderRadius:4},
-    ]},
-    options:{responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.datasetIndex===1?fmt(vals[c.dataIndex])+'만원':''}}},
-      scales:{y:{title:{display:true,text:'만원'},grid:{color:'#eef1f6'}},x:{grid:{display:false}}}}
-  };
-  if(waterChart)waterChart.destroy();
-  waterChart=new Chart(document.getElementById('waterChart'),cfg);
-  const saving=d.plan-d.actual;
-  document.getElementById('waterNote').textContent=
-    `${model} · 기획원가 대비 ${fmt(saving)}만원 절감 (${(saving/d.plan*100).toFixed(1)}%) · 목표원가 대비 ${d.actual<=d.target?'달성':(fmt(d.actual-d.target)+'만원 초과')}`;
-}
-function buildWaterTabs(){
-  const box=document.getElementById('waterTabs');
-  box.innerHTML='';
-  waterKeys.forEach((k,i)=>{
-    const b=document.createElement('button');
-    b.className='tab'+(i===0?' active':'');b.textContent=k;
-    b.onclick=()=>{document.querySelectorAll('#waterTabs .tab').forEach(t=>t.classList.remove('active'));b.classList.add('active');drawWater(k);};
-    box.appendChild(b);
-  });
-}
-function openWaterfall(){buildWaterTabs();openModal('m-water');drawWater(waterKeys[0]);}
-
-/* ================= 모달 제어 ================= */
-function openModal(id){document.getElementById(id).classList.add('show');}
-function closeModal(id){document.getElementById(id).classList.remove('show');}
-document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('show');}));
-document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.overlay.show').forEach(o=>o.classList.remove('show'));});
-
 /* ================= 기준 연월 화살표 ================= */
 function moveYM(dir){
   const sel=document.getElementById('baseYM');
@@ -569,6 +643,1293 @@ function syncYMArrows(){
   document.getElementById('ymNext').style.opacity=sel.selectedIndex===sel.options.length-1?'0.3':'1';
 }
 syncYMArrows();
+
+document.getElementById('guideOverlay').addEventListener('click', function(e){
+  if(e.target === this) this.classList.remove('show');
+});
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('show');}));
+document.addEventListener('keydown', function(e){
+  if(e.key==='Escape'){
+    document.querySelectorAll('.overlay.show').forEach(o=>o.classList.remove('show'));
+    document.getElementById('guideOverlay').classList.remove('show');
+  }
+});
+function openModal(id){document.getElementById(id).classList.add('show');}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+
+/* ================= 신호등 기종 현황 데이터 ================= */
+const signalCfg = [
+  {key:'BLACK', emoji:'⚫', color:'#1a1a1a', labelColor:'#fff',
+   count:0, groups:0, models:[]},
+  {key:'RED', emoji:'🔴', color:'#ef4444', labelColor:'#fff',
+   count:14, groups:9, models:[
+    {name:'Hi-TECH 230A',cnt:4},{name:'Hi-TECH 450A',cnt:2},
+    {name:'SIRIUS-UL+',cnt:2},{name:'M3-5AX',cnt:1},
+    {name:'M4-5AX',cnt:1},{name:'SIRIUS-850',cnt:1},
+    {name:'SIRIUS-1750',cnt:1},{name:'Hi-TECH 230C',cnt:1},
+    {name:'VESTA-1300+',cnt:1}
+  ]},
+  {key:'YELLOW', emoji:'🟡', color:'#eab308', labelColor:'#333',
+   count:33, groups:8, models:[
+    {name:'SIRIUS-UX',cnt:1},{name:'Hi-TECH 450AL',cnt:1},
+    {name:'VESTA-1650',cnt:3},{name:'Hi-TECH 230BXL',cnt:2},
+    {name:'VESTA-800',cnt:6},{name:'VESTA-1100',cnt:17},
+    {name:'CUTEX-180B',cnt:2},{name:'Hi-TECH 450AXXL',cnt:1}
+  ]},
+  {key:'GREEN', emoji:'🟢', color:'#22c55e', labelColor:'#fff',
+   count:32, groups:20, models:[
+    {name:'CUTEX-160A',cnt:2},{name:'CUTEX-180A',cnt:1},
+    {name:'CUTEX-180BL',cnt:1},{name:'Hi-TECH 230BL',cnt:4},
+    {name:'Hi-TECH 230CL',cnt:2},{name:'Hi-TECH 230CXL',cnt:1},
+    {name:'Hi-TECH 450BXL',cnt:1},{name:'Hi-TECH 450CL',cnt:1},
+    {name:'Hi-TECH 550BL',cnt:1},{name:'Hi-TECH 550BXL',cnt:2},
+    {name:'Hi-TECH 650BXL',cnt:1},{name:'Hi-TECH 850',cnt:1},
+    {name:'VT-650(R)',cnt:1},{name:'VT-1150+',cnt:1},
+    {name:'D2-5AX',cnt:5},{name:'M1-5AX',cnt:1},
+    {name:'M2-5AX',cnt:1},{name:'F1300',cnt:1},
+    {name:'VESTA-850B',cnt:1},{name:'VESTA-1300B+',cnt:3}
+  ]}
+];
+const sigTotal = signalCfg.reduce((s,d)=>s+d.count, 0);
+
+/* 세그먼트 라벨 플러그인 */
+const signalLabelPlugin = {
+  id:'signalLabel',
+  afterDatasetsDraw(chart){
+    const {ctx} = chart;
+    chart.getDatasetMeta(0).data.forEach((arc,i)=>{
+      const cfg = signalCfg[i];
+      if(cfg.count === 0) return;
+      const mid = (arc.startAngle + arc.endAngle) / 2;
+      const r   = (arc.outerRadius + arc.innerRadius) / 2;
+      const x   = arc.x + r * Math.cos(mid);
+      const y   = arc.y + r * Math.sin(mid);
+      const pct = (cfg.count / sigTotal * 100).toFixed(1);
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = cfg.labelColor;
+      ctx.font = 'bold 11px "Malgun Gothic",sans-serif';
+      ctx.fillText(cfg.key, x, y - 11);
+      ctx.font = 'bold 14px "Malgun Gothic",sans-serif';
+      ctx.fillText(cfg.count + '대', x, y + 2);
+      ctx.font = '11px "Malgun Gothic",sans-serif';
+      ctx.fillText('(' + pct + '%)', x, y + 16);
+      ctx.restore();
+    });
+  }
+};
+
+/* 중앙 텍스트 플러그인 */
+const centerTextPlugin = {
+  id:'centerText',
+  afterDraw(chart){
+    const {ctx, chartArea:{left,right,top,bottom}} = chart;
+    const cx = (left+right)/2, cy = (top+bottom)/2;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 22px "Malgun Gothic",sans-serif';
+    ctx.fillStyle = '#1a3a6b';
+    ctx.fillText(sigTotal + '대', cx, cy - 8);
+    ctx.font = '12px "Malgun Gothic",sans-serif';
+    ctx.fillStyle = '#7a8499';
+    ctx.fillText('전체', cx, cy + 14);
+    ctx.restore();
+  }
+};
+
+/* 외부 툴팁 */
+let _sigTipEl = null;
+function getSignalTip(){
+  if(!_sigTipEl){
+    _sigTipEl = document.createElement('div');
+    _sigTipEl.className = 'signal-tooltip';
+    document.body.appendChild(_sigTipEl);
+  }
+  return _sigTipEl;
+}
+function signalTooltip(context){
+  const {chart, tooltip} = context;
+  const el = getSignalTip();
+  if(tooltip.opacity === 0){ el.style.opacity='0'; return; }
+  const i = tooltip.dataPoints[0].dataIndex;
+  const cfg = signalCfg[i];
+  if(cfg.count === 0){ el.style.opacity='0'; return; }
+  let html = `<div style="font-size:13px;font-weight:800;color:${cfg.color};margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #eee;">${cfg.emoji} ${cfg.key} (${cfg.count}대 / ${cfg.groups}기종)</div>`;
+  html += cfg.models.map(m=>`<div style="display:flex;justify-content:space-between;padding:2px 0;gap:16px;"><span style="color:#555;">${m.name}</span><span style="font-weight:700;">${m.cnt}대</span></div>`).join('');
+  el.innerHTML = html;
+  const rect = chart.canvas.getBoundingClientRect();
+  el.style.opacity = '1';
+  el.style.left = (rect.left + tooltip.caretX + 14) + 'px';
+  el.style.top  = (rect.top  + tooltip.caretY - 10) + 'px';
+}
+
+/* 도넛 차트 생성 */
+new Chart(document.getElementById('signalDonut'),{
+  type:'doughnut',
+  plugins:[signalLabelPlugin, centerTextPlugin],
+  data:{
+    labels: signalCfg.map(d=>d.key),
+    datasets:[{
+      data: signalCfg.map(d=>d.count),
+      backgroundColor: signalCfg.map(d=>d.color),
+      borderColor:'#fff',
+      borderWidth:3,
+      hoverBorderWidth:3,
+    }]
+  },
+  options:{
+    responsive:true,
+    maintainAspectRatio:false,
+    cutout:'56%',
+    plugins:{
+      legend:{display:false},
+      tooltip:{enabled:false, external:signalTooltip}
+    }
+  }
+});
+
+/* ================= 총원가 TOP 5 차트 ================= */
+const top5Data = [
+  {name:'Hi-TECH 450A', cnt:2, prod:176532, direct:184483, mat:145735, proc:11891, asm:17011, saleDirect:9845,  indirect:54459, mfgInd:39691, saleInd:14768, total:238942, rate:135.4},
+  {name:'Hi-TECH 230A', cnt:4, prod:235789, direct:261804, mat:210636, proc:28825, asm:8518,  saleDirect:13824, indirect:40611, mfgInd:19874, saleInd:20737, total:302415, rate:128.3},
+  {name:'VESTA-1300+',  cnt:1, prod:95640,  direct:97047,  mat:79920,  proc:5152,  asm:6148,  saleDirect:5827,  indirect:23087, mfgInd:14346, saleInd:8741,  total:120134, rate:125.6},
+  {name:'SIRIUS-850',   cnt:1, prod:184905, direct:181977, mat:140377, proc:16443, asm:14189, saleDirect:10968, indirect:49559, mfgInd:33108, saleInd:16451, total:231536, rate:125.2},
+  {name:'Hi-TECH 230C', cnt:1, prod:69847,  direct:74007,  mat:61514,  proc:6183,  asm:2183,  saleDirect:4128,  indirect:11286, mfgInd:5094,  saleInd:6192,  total:85293,  rate:122.1},
+];
+
+const top5Labels   = top5Data.map(d => d.name);
+const top5Direct   = top5Data.map(d => +(d.direct   / d.prod * 100).toFixed(1));
+const top5Indirect = top5Data.map(d => +(d.indirect  / d.prod * 100).toFixed(1));
+
+/* 100% 기준선 플러그인 */
+const refLinePlugin = {
+  id:'refLine',
+  afterDraw(chart){
+    const {ctx, chartArea, scales} = chart;
+    if(!scales.y) return;
+    const y = scales.y.getPixelForValue(100);
+    ctx.save();
+    ctx.strokeStyle = '#555';
+    ctx.setLineDash([6,4]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(chartArea.left, y);
+    ctx.lineTo(chartArea.right, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#555';
+    ctx.font = 'bold 11px "Malgun Gothic",sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('100% (생산액)', chartArea.right + 6, y + 4);
+    ctx.restore();
+  }
+};
+
+/* 막대 상단 대수 레이블 플러그인 */
+const barLabelPlugin = {
+  id:'barLabel',
+  afterDatasetsDraw(chart){
+    const {ctx, scales} = chart;
+    const meta0 = chart.getDatasetMeta(0);
+    const meta1 = chart.getDatasetMeta(1);
+    top5Data.forEach((d,i)=>{
+      const bar0 = meta0.data[i];
+      const bar1 = meta1.data[i];
+      if(!bar0 || !bar1) return;
+      const topY = Math.min(bar0.y, bar1.y);
+      const cx   = bar0.x;
+      ctx.save();
+      ctx.textAlign = 'center';
+      /* 총원가율 */
+      ctx.font = 'bold 11px "Malgun Gothic",sans-serif';
+      ctx.fillStyle = '#ef4444';
+      ctx.fillText(d.rate + '%', cx, topY - 17);
+      /* 대수 */
+      ctx.font = '10px "Malgun Gothic",sans-serif';
+      ctx.fillStyle = '#555';
+      ctx.fillText(d.cnt + '대', cx, topY - 5);
+      ctx.restore();
+    });
+  }
+};
+
+/* 외부 툴팁 */
+let _top5TipEl = null;
+function getTop5Tip(){
+  if(!_top5TipEl){
+    _top5TipEl = document.createElement('div');
+    _top5TipEl.style.cssText = 'position:fixed;background:#fff;border-radius:10px;box-shadow:0 4px 20px rgba(30,50,90,.18);padding:12px 16px;pointer-events:none;opacity:0;transition:opacity .1s;z-index:999;min-width:190px;border:1px solid #e6eaf1;font-family:"Malgun Gothic","Segoe UI",sans-serif;font-size:12px;';
+    document.body.appendChild(_top5TipEl);
+  }
+  return _top5TipEl;
+}
+function top5Tooltip(context){
+  const {chart, tooltip} = context;
+  const el = getTop5Tip();
+  if(tooltip.opacity === 0){ el.style.opacity='0'; return; }
+  const di  = tooltip.dataPoints[0].dataIndex;
+  const dsi = tooltip.dataPoints[0].datasetIndex; // 0=직접비, 1=간접비
+  const d   = top5Data[di];
+  const isDir = dsi === 0;
+  const color = isDir ? '#ef4444' : '#1e3a5f';
+
+  function row(label, val, bold){
+    const fmtVal = typeof val === 'number' ? val.toLocaleString('ko-KR') + '천원' : val;
+    return `<div style="display:flex;justify-content:space-between;gap:20px;padding:2px 0;">
+      <span style="color:#7a8499;">${label}</span>
+      <span style="font-weight:${bold?'800':'600'};color:${bold?color:'#222'};">${fmtVal}</span>
+    </div>`;
+  }
+
+  let detailRows = '';
+  if(isDir){
+    detailRows = row('재료비',      d.mat)
+               + row('가공비',      d.proc)
+               + row('조립비',      d.asm)
+               + row('판매직접비',  d.saleDirect)
+               + `<div style="border-top:1px dashed #ddd;margin:5px 0;"></div>`
+               + row('소계',        d.direct, true);
+  } else {
+    detailRows = row('제조간접비',  d.mfgInd)
+               + row('판매간접비',  d.saleInd)
+               + `<div style="border-top:1px dashed #ddd;margin:5px 0;"></div>`
+               + row('소계',        d.indirect, true);
+  }
+
+  el.innerHTML = `
+    <div style="font-size:13px;font-weight:800;color:${color};margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid ${color}20;">
+      ${isDir ? '🔴 직접비' : '🔵 간접비'} &nbsp;<span style="font-size:11px;color:#7a8499;font-weight:600;">${d.name}</span>
+    </div>
+    ${detailRows}
+    `;
+
+  const rect = chart.canvas.getBoundingClientRect();
+  el.style.opacity = '1';
+  el.style.left = (rect.left + tooltip.caretX + 14) + 'px';
+  el.style.top  = (rect.top  + tooltip.caretY - 10) + 'px';
+}
+
+new Chart(document.getElementById('top5Chart'),{
+  type:'bar',
+  plugins:[refLinePlugin, barLabelPlugin],
+  data:{
+    labels: top5Labels,
+    datasets:[
+      {label:'직접비', data:top5Direct,   backgroundColor:'#ef4444', stack:'s'},
+      {label:'간접비', data:top5Indirect, backgroundColor:'#1e3a5f', stack:'s'},
+    ]
+  },
+  options:{
+    responsive:true,
+    maintainAspectRatio:false,
+    layout:{ padding:{ right:90, top:32 } },
+    scales:{
+      x:{
+        stacked:true,
+        grid:{display:false},
+        ticks:{font:{size:11, family:'"Malgun Gothic",sans-serif'}, color:'#555'}
+      },
+      y:{
+        stacked:true,
+        min:0,
+        max:165,
+        grid:{color:'#eef1f6'},
+        ticks:{
+          stepSize:20,
+          font:{size:11},
+          callback: v => v + '%'
+        },
+        title:{display:true, text:'총원가 (%)', font:{size:11}, color:'#7a8499'}
+      }
+    },
+    plugins:{
+      legend:{display:false},
+      tooltip:{enabled:false, external:top5Tooltip}
+    }
+  }
+});
+
+/* ================= 상세 원가 데이터 ================= */
+const detailModels = {
+  RED:[
+    {name:'Hi-TECH 230A',  cnt:4,  prod:235789, mat:210636, proc:28825, asm:8518,  saleDirect:13824, dirSum:261804, mfgInd:19874, saleInd:20737, indSum:40611,  total:302415, rate:128.3},
+    {name:'Hi-TECH 450A',  cnt:2,  prod:176532, mat:145735, proc:11891, asm:17011, saleDirect:9845,  dirSum:184483, mfgInd:39691, saleInd:14768, indSum:54459,  total:238942, rate:135.4},
+    {name:'SIRIUS-850',    cnt:1,  prod:184905, mat:140377, proc:16443, asm:14189, saleDirect:10968, dirSum:181977, mfgInd:33108, saleInd:16451, indSum:49559,  total:231536, rate:125.2},
+    {name:'VESTA-1300+',   cnt:1,  prod:95640,  mat:79920,  proc:5152,  asm:6148,  saleDirect:5827,  dirSum:97047,  mfgInd:14346, saleInd:8741,  indSum:23087,  total:120134, rate:125.6},
+    {name:'M3-5AX',        cnt:1,  prod:331576, mat:261584, proc:24047, asm:23114, saleDirect:13820, dirSum:322565, mfgInd:53934, saleInd:20729, indSum:74663,  total:397228, rate:119.8},
+    {name:'Hi-TECH 230C',  cnt:1,  prod:69847,  mat:61514,  proc:6183,  asm:2183,  saleDirect:4128,  dirSum:74007,  mfgInd:5094,  saleInd:6192,  indSum:11286,  total:85293,  rate:122.1},
+    {name:'SIRIUS-UL+',    cnt:2,  prod:277918, mat:209036, proc:26169, asm:18345, saleDirect:15501, dirSum:269051, mfgInd:42805, saleInd:23252, indSum:66057,  total:335108, rate:120.6},
+    {name:'M4-5AX',        cnt:1,  prod:407420, mat:303619, proc:36642, asm:25920, saleDirect:22940, dirSum:389121, mfgInd:60480, saleInd:34411, indSum:94891,  total:484012, rate:118.8},
+    {name:'SIRIUS-1750',   cnt:1,  prod:381297, mat:264858, proc:20167, asm:32750, saleDirect:20152, dirSum:337927, mfgInd:76416, saleInd:30228, indSum:106644, total:444571, rate:116.6},
+  ],
+  YELLOW:[
+    {name:'SIRIUS-UX',       cnt:1,  prod:204625,   mat:143932,   proc:13970, asm:12604,  saleDirect:10972,  dirSum:181478,   mfgInd:29409,  saleInd:16458,  indSum:45867,  total:227345,   rate:111.1},
+    {name:'Hi-TECH 450AL',   cnt:1,  prod:124407,   mat:80138,    proc:6509,  asm:8569,   saleDirect:7803,   dirSum:103019,   mfgInd:19995,  saleInd:11704,  indSum:31699,  total:134718,   rate:108.3},
+    {name:'VESTA-1650',      cnt:3,  prod:480678,   mat:265643,   proc:29576, asm:36625,  saleDirect:40905,  dirSum:372748,   mfgInd:85458,  saleInd:61358,  indSum:146816, total:519564,   rate:108.1},
+    {name:'Hi-TECH 230BXL',  cnt:2,  prod:250366,   mat:157924,   proc:19431, asm:14454,  saleDirect:17853,  dirSum:209662,   mfgInd:33726,  saleInd:26780,  indSum:60506,  total:270168,   rate:107.9},
+    {name:'VESTA-800',       cnt:6,  prod:461744,   mat:382183,   proc:41,    asm:9843,   saleDirect:30590,  dirSum:422657,   mfgInd:22966,  saleInd:45885,  indSum:68851,  total:491508,   rate:106.4},
+    {name:'VESTA-1100',      cnt:17, prod:1566838,  mat:1205196,  proc:17158, asm:90951,  saleDirect:51762,  dirSum:1365068,  mfgInd:212218, saleInd:77643,  indSum:289861, total:1654929,  rate:105.6},
+    {name:'CUTEX-180B',      cnt:2,  prod:167337,   mat:131109,   proc:5777,  asm:5723,   saleDirect:7956,   dirSum:150564,   mfgInd:13354,  saleInd:11935,  indSum:25289,  total:175853,   rate:105.1},
+    {name:'Hi-TECH 450AXXL', cnt:1,  prod:185301,   mat:108423,   proc:11578, asm:12351,  saleDirect:13007,  dirSum:145359,   mfgInd:28820,  saleInd:19510,  indSum:48330,  total:193689,   rate:104.5},
+  ],
+  GREEN:[
+    {name:'CUTEX-160A',     cnt:2, prod:168315,   mat:98919,  proc:11377, asm:5148,  saleDirect:9084,  dirSum:124528, mfgInd:12011, saleInd:13626, indSum:25637, total:150165,  rate:89.2},
+    {name:'CUTEX-180A',     cnt:1, prod:96305,    mat:55604,  proc:2791,  asm:2778,  saleDirect:5806,  dirSum:66979,  mfgInd:6482,  saleInd:8709,  indSum:15191, total:82170,   rate:85.3},
+    {name:'CUTEX-180BL',    cnt:1, prod:130489,   mat:81063,  proc:2903,  asm:3211,  saleDirect:7521,  dirSum:94697,  mfgInd:7493,  saleInd:11282, indSum:18775, total:113472,  rate:87.0},
+    {name:'Hi-TECH 230BL',  cnt:4, prod:591262,   mat:300113, proc:47493, asm:13263, saleDirect:34312, dirSum:395181, mfgInd:30947, saleInd:51468, indSum:82415, total:477596,  rate:80.8},
+    {name:'Hi-TECH 230CL',  cnt:2, prod:274079,   mat:155164, proc:22792, asm:6484,  saleDirect:16675, dirSum:201115, mfgInd:15130, saleInd:25013, indSum:40143, total:241258,  rate:88.0},
+    {name:'Hi-TECH 230CXL', cnt:1, prod:151226,   mat:89847,  proc:9230,  asm:7253,  saleDirect:8374,  dirSum:114704, mfgInd:16924, saleInd:12561, indSum:29485, total:144189,  rate:95.3},
+    {name:'Hi-TECH 450BXL', cnt:1, prod:202106,   mat:109564, proc:5746,  asm:8713,  saleDirect:12279, dirSum:136302, mfgInd:20329, saleInd:18419, indSum:38748, total:175050,  rate:86.6},
+    {name:'Hi-TECH 450CL',  cnt:1, prod:253476,   mat:121257, proc:6740,  asm:8586,  saleDirect:12562, dirSum:149145, mfgInd:20034, saleInd:18842, indSum:38876, total:188021,  rate:74.2},
+    {name:'Hi-TECH 550BL',  cnt:1, prod:207018,   mat:108392, proc:12283, asm:13922, saleDirect:11417, dirSum:146014, mfgInd:32484, saleInd:17126, indSum:49610, total:195624,  rate:94.5},
+    {name:'Hi-TECH 550BXL', cnt:2, prod:525415,   mat:275366, proc:30940, asm:28255, saleDirect:32577, dirSum:367138, mfgInd:65929, saleInd:48866, indSum:114795,total:481933,  rate:91.7},
+    {name:'Hi-TECH 650BXL', cnt:1, prod:425486,   mat:174092, proc:28071, asm:14417, saleDirect:26284, dirSum:242864, mfgInd:33640, saleInd:39426, indSum:73066, total:315930,  rate:74.3},
+    {name:'Hi-TECH 850',    cnt:1, prod:409710,   mat:200826, proc:28629, asm:30099, saleDirect:21375, dirSum:280929, mfgInd:70230, saleInd:32063, indSum:102293,total:383222,  rate:93.5},
+    {name:'VT-650(R)',       cnt:1, prod:150562,   mat:80354,  proc:1537,  asm:11338, saleDirect:9873,  dirSum:103103, mfgInd:26455, saleInd:14809, indSum:41264, total:144367,  rate:95.9},
+    {name:'VT-1150+',        cnt:1, prod:396407,   mat:195296, proc:13931, asm:17124, saleDirect:27729, dirSum:254080, mfgInd:39955, saleInd:41593, indSum:81548, total:335628,  rate:84.7},
+    {name:'D2-5AX',          cnt:5, prod:1169530,  mat:673469, proc:27653, asm:52274, saleDirect:65652, dirSum:819048, mfgInd:121972,saleInd:98477, indSum:220449,total:1039497, rate:88.9},
+    {name:'M1-5AX',          cnt:1, prod:252318,   mat:161839, proc:13692, asm:10460, saleDirect:11361, dirSum:197352, mfgInd:24406, saleInd:17042, indSum:41448, total:238800,  rate:94.6},
+    {name:'M2-5AX',          cnt:1, prod:230545,   mat:133429, proc:18863, asm:11175, saleDirect:12579, dirSum:176046, mfgInd:26074, saleInd:18868, indSum:44942, total:220988,  rate:95.9},
+    {name:'F1300',           cnt:1, prod:207820,   mat:101608, proc:13507, asm:8251,  saleDirect:8616,  dirSum:131982, mfgInd:19251, saleInd:12924, indSum:32175, total:164157,  rate:79.0},
+    {name:'VESTA-850B',      cnt:1, prod:124889,   mat:70613,  proc:11242, asm:5963,  saleDirect:8868,  dirSum:96686,  mfgInd:13913, saleInd:13302, indSum:27215, total:123901,  rate:99.2},
+    {name:'VESTA-1300B+',    cnt:3, prod:506322,   mat:260138, proc:29785, asm:19101, saleDirect:28658, dirSum:337682, mfgInd:44568, saleInd:42988, indSum:87556, total:425238,  rate:84.0},
+  ],
+  BLACK:[]
+};
+
+const sigColors = {BLACK:'#1a1a1a', RED:'#ef4444', YELLOW:'#eab308', GREEN:'#22c55e'};
+const sigEmoji  = {BLACK:'⚫', RED:'🔴', YELLOW:'🟡', GREEN:'🟢'};
+const sigBg     = {BLACK:'#33333318', RED:'#ef444418', YELLOW:'#eab30818', GREEN:'#22c55e18'};
+
+function n(v){return v.toLocaleString('ko-KR');}
+
+function buildDetailTable(rows, filterKey){
+  if(!rows || rows.length === 0)
+    return `<div style="text-align:center;padding:40px 0;color:var(--muted);font-size:14px;">해당 등급 기종 없음</div>`;
+
+  const tHead = `
+  <thead>
+    <tr>
+      <th rowspan="2" style="text-align:left;min-width:130px;">기종</th>
+      <th rowspan="2" style="min-width:44px;">대수</th>
+      <th rowspan="2" style="min-width:80px;">생산액</th>
+      <th colspan="5" class="group-direct">직접비</th>
+      <th colspan="3" class="group-indirect">간접비</th>
+      <th rowspan="2" style="min-width:80px;">총원가</th>
+      <th rowspan="2" style="min-width:64px;">총원가율</th>
+    </tr>
+    <tr>
+      <th class="group-direct" style="min-width:76px;">재료비</th>
+      <th class="group-direct" style="min-width:64px;">가공비</th>
+      <th class="group-direct" style="min-width:64px;">조립비</th>
+      <th class="group-direct" style="min-width:72px;">판매직접비</th>
+      <th class="group-direct" style="min-width:76px;">소계</th>
+      <th class="group-indirect" style="min-width:76px;">제조간접비</th>
+      <th class="group-indirect" style="min-width:72px;">판매간접비</th>
+      <th class="group-indirect" style="min-width:64px;">소계</th>
+    </tr>
+  </thead>`;
+
+  const tbody = rows.map(m=>{
+    const key   = m._sig || filterKey;
+    const dot   = `<span class="sig-dot" style="background:${sigColors[key]||'#999'};"></span>`;
+    const rateClass = m.rate > 100 ? 'rate-bad' : 'rate-ok';
+    return `<tr>
+      <td style="text-align:left;">${dot}${m.name}</td>
+      <td style="text-align:center;">${m.cnt}대</td>
+      <td class="num">${n(m.prod)}</td>
+      <td class="num">${n(m.mat)}</td>
+      <td class="num">${n(m.proc)}</td>
+      <td class="num">${n(m.asm)}</td>
+      <td class="num">${n(m.saleDirect)}</td>
+      <td class="num" style="font-weight:700;">${n(m.dirSum)}</td>
+      <td class="num">${n(m.mfgInd)}</td>
+      <td class="num">${n(m.saleInd)}</td>
+      <td class="num" style="font-weight:700;">${n(m.indSum)}</td>
+      <td class="num" style="font-weight:700;">${n(m.total)}</td>
+      <td class="num ${rateClass}">${m.rate.toFixed(1)}%</td>
+    </tr>`;
+  }).join('');
+
+  return `<div class="detail-table-wrap"><table class="detail-table">${tHead}<tbody>${tbody}</tbody></table></div>`;
+}
+
+/* 상세보기 모달 */
+function openSignalDetail(){
+  const box = document.getElementById('sigTabs');
+  box.innerHTML = '';
+
+  const tabs = [
+    {key:'ALL', emoji:'📋', label:'전체'},
+    ...signalCfg.map(c=>({key:c.key, emoji:c.emoji, label:c.key, count:c.count}))
+  ];
+
+  tabs.forEach((t,i)=>{
+    const b = document.createElement('button');
+    b.className = 'tab'+(i===0?' active':'');
+    const countStr = t.count !== undefined ? ` <span style="font-size:10px;">(${t.count}대)</span>` : '';
+    b.innerHTML = `${t.emoji} ${t.label}${countStr}`;
+    b.onclick = ()=>{
+      box.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
+      b.classList.add('active');
+      renderSigDetailNew(t.key);
+    };
+    box.appendChild(b);
+  });
+
+  renderSigDetailNew('ALL');
+  openModal('m-signal');
+}
+
+function renderSigDetailNew(key){
+  let rows, summaryHtml;
+
+  if(key === 'ALL'){
+    rows = [
+      ...detailModels.RED.map(m=>({...m, _sig:'RED'})),
+      ...detailModels.YELLOW.map(m=>({...m, _sig:'YELLOW'})),
+      ...detailModels.GREEN.map(m=>({...m, _sig:'GREEN'})),
+      ...detailModels.BLACK.map(m=>({...m, _sig:'BLACK'})),
+    ];
+    const totalCnt = rows.reduce((s,m)=>s+m.cnt,0);
+    summaryHtml = `<div style="background:#e8f0fb;border-left:4px solid var(--blue-500);border-radius:8px;padding:12px 18px;margin-bottom:14px;display:flex;align-items:center;gap:24px;">
+      <div><div style="font-size:12px;color:var(--muted);margin-bottom:2px;">전체 합계</div>
+      <div style="font-size:22px;font-weight:800;color:var(--blue-900);">${totalCnt}<span style="font-size:13px;margin-left:2px;">대</span></div></div>
+      <div style="font-size:12px;color:var(--muted);">${rows.length}기종 &nbsp;·&nbsp; BLACK <b>0</b>기종 / RED <b>${detailModels.RED.length}</b>기종 / YELLOW <b>${detailModels.YELLOW.length}</b>기종 / GREEN <b>${detailModels.GREEN.length}</b>기종</div>
+    </div>`;
+  } else if(key === 'BLACK'){
+    rows = detailModels.BLACK;
+    summaryHtml = buildSummaryBar(key);
+  } else {
+    rows = detailModels[key] || [];
+    summaryHtml = buildSummaryBar(key);
+  }
+
+  document.getElementById('sigDetail').innerHTML = summaryHtml + buildDetailTable(rows, key);
+}
+
+function buildSummaryBar(key){
+  const rows = detailModels[key] || [];
+  const cnt  = rows.reduce((s,m)=>s+m.cnt, 0);
+  const color = sigColors[key];
+  const emoji = sigEmoji[key];
+  const bg    = sigBg[key];
+  const cfg = signalCfg.find(c=>c.key===key)||{};
+  const pct = sigTotal ? (cnt/sigTotal*100).toFixed(1) : '0.0';
+  return `<div style="background:${bg};border-left:4px solid ${color};border-radius:8px;padding:12px 18px;margin-bottom:14px;display:flex;align-items:center;gap:24px;">
+    <div><div style="font-size:12px;color:var(--muted);margin-bottom:2px;">${emoji} ${key} 총계</div>
+    <div style="font-size:22px;font-weight:800;color:${color};">${cnt}<span style="font-size:13px;margin-left:2px;">대</span></div></div>
+    <div style="font-size:12px;color:var(--muted);">${rows.length}기종 &nbsp;·&nbsp; 전체의 <b style="color:${color};">${pct}%</b></div>
+  </div>`;
+}
+
+/* ================= 목표 VS 실적 원가 비교 ================= */
+const targetData = {
+  'VESTA-1100':{
+    sig:'YELLOW', target:62000,
+    serials:[
+      {id:'M250601', direct:48200, indirect:7600,  option:3200,  total:59000,
+       opts:[{name:'특수척',val:1200},{name:'쿨런트',val:800},{name:'바이스',val:1200}]},
+      {id:'M250602', direct:47500, indirect:7400,  option:2800,  total:57700,
+       opts:[{name:'쿨런트',val:800},{name:'바이스',val:1200},{name:'공구홀더',val:800}]},
+      {id:'M250603', direct:49100, indirect:7700,  option:4100,  total:60900,
+       opts:[{name:'특수척',val:1200},{name:'바이스',val:1200},{name:'고압쿨런트',val:1700}]},
+      {id:'M250604', direct:52300, indirect:8100,  option:8900,  total:69300,
+       opts:[{name:'자동팔레트',val:5000},{name:'특수척',val:1200},{name:'고압쿨런트',val:2700}]},
+      {id:'M250605', direct:51800, indirect:8000,  option:6200,  total:66000,
+       opts:[{name:'자동팔레트',val:5000},{name:'쿨런트',val:800},{name:'바이스',val:400}]},
+      {id:'M250606', direct:46900, indirect:7300,  option:0,     total:54200,
+       opts:[]},
+      {id:'M260501', direct:55800, indirect:9200,  option:19000, total:84000,
+       opts:[{name:'자동팔레트',val:5000},{name:'5축옵션',val:8000},{name:'특수척',val:1200},{name:'고압쿨런트',val:2700},{name:'바이스',val:1200},{name:'자동도어',val:900}]},
+      {id:'M260502', direct:50100, indirect:7800,  option:5400,  total:63300,
+       opts:[{name:'자동팔레트',val:5000},{name:'바이스',val:400}]},
+      {id:'M260503', direct:53600, indirect:8500,  option:12300, total:74400,
+       opts:[{name:'자동팔레트',val:5000},{name:'특수척',val:1200},{name:'5축옵션',val:6100}]},
+      {id:'M260504', direct:49800, indirect:7700,  option:3600,  total:61100,
+       opts:[{name:'특수척',val:1200},{name:'고압쿨런트',val:2400}]},
+      {id:'M260505', direct:54200, indirect:8600,  option:7800,  total:70600,
+       opts:[{name:'자동팔레트',val:5000},{name:'쿨런트',val:800},{name:'특수척',val:1200},{name:'공구홀더',val:800}]},
+      {id:'M260506', direct:48700, indirect:7500,  option:2400,  total:58600,
+       opts:[{name:'바이스',val:1200},{name:'쿨런트',val:800},{name:'공구홀더',val:400}]},
+      {id:'M260601', direct:51200, indirect:8000,  option:5000,  total:64200,
+       opts:[{name:'자동팔레트',val:5000}]},
+      {id:'M260602', direct:50600, indirect:7900,  option:4200,  total:62700,
+       opts:[{name:'특수척',val:1200},{name:'고압쿨런트',val:1700},{name:'바이스',val:1300}]},
+      {id:'M260603', direct:47200, indirect:7300,  option:1800,  total:56300,
+       opts:[{name:'쿨런트',val:800},{name:'바이스',val:1000}]},
+      {id:'M260604', direct:53100, indirect:8300,  option:9600,  total:71000,
+       opts:[{name:'자동팔레트',val:5000},{name:'특수척',val:1200},{name:'5축옵션',val:3400}]},
+      {id:'M260605', direct:49400, indirect:7700,  option:3100,  total:60200,
+       opts:[{name:'특수척',val:1200},{name:'쿨런트',val:800},{name:'바이스',val:1100}]},
+    ]
+  }
+};
+
+let _tgtIncludeOpt = true;
+let _tgtModel      = 'VESTA-1100';
+let _tgtChartInst       = null;
+let _tgtDetailChartInst = null;
+let _tgtData            = null;
+let _panelOpen          = false;
+
+/* 수직 기준선 플러그인 (가로막대 차트용) */
+const tgtRefPlugin = {
+  id:'tgtRef',
+  afterDraw(chart){
+    if(!_tgtData) return;
+    const {ctx, chartArea, scales} = chart;
+    if(!scales.x) return;
+    function vLine(value, color, dash, label){
+      const x = scales.x.getPixelForValue(value);
+      if(x < chartArea.left || x > chartArea.right + 110) return;
+      ctx.save();
+      ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(x, chartArea.top); ctx.lineTo(x, chartArea.bottom); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = color;
+      ctx.font = 'bold 10px "Malgun Gothic",sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(label, x, chartArea.top - 4);
+      ctx.restore();
+    }
+    vLine(72250, '#2f6fd0', [4,4], '공급가');
+    vLine(_tgtData.target, '#e2453c', [7,4], '목표원가');
+  }
+};
+
+/* 외부 div 툴팁 팩토리 — tooltipId 로 대상 div 결정 */
+function makeTgtTooltipFn(tooltipId){
+  return function(context){
+    const el = document.getElementById(tooltipId);
+    if(!el || !_tgtData) return;
+    const tooltip = context.tooltip;
+    if(tooltip.opacity === 0){ el.style.display='none'; return; }
+    const i = tooltip.dataPoints[0].dataIndex;
+    const labelCount = context.chart.data.labels.length;
+    const sorted = [..._tgtData.serials].sort((a,b)=>b.total-a.total).slice(0, labelCount);
+    const s = sorted[i]; if(!s){ el.style.display='none'; return; }
+    const body = s.direct + s.indirect;
+    const val  = _tgtIncludeOpt ? s.total : body;
+    const over = val - _tgtData.target;
+    const oc   = over>0 ? '#ef4444' : '#22a663';
+    const overTxt = (over>0 ? '▲ 초과 +' : '▼ 절감 ') + Math.abs(over).toLocaleString('ko-KR') + '천원';
+    let rows = `
+      <div style="font-weight:700;font-size:13px;color:#1a3a6b;margin-bottom:7px;border-bottom:1px solid #e6eaf1;padding-bottom:5px;">${s.id}</div>
+      <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:3px;">
+        <span style="color:#888;">직접비</span><span style="font-weight:600;color:#ef4444;">${s.direct.toLocaleString('ko-KR')} 천원</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:3px;">
+        <span style="color:#888;">간접비</span><span style="font-weight:600;color:#1e3a5f;">${s.indirect.toLocaleString('ko-KR')} 천원</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:3px;">
+        <span style="color:#888;">본체소계</span><span style="font-weight:600;color:#334;">${body.toLocaleString('ko-KR')} 천원</span>
+      </div>`;
+    if(_tgtIncludeOpt && s.option > 0){
+      rows += `<div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:3px;">
+        <span style="color:#888;">옵션원가</span><span style="font-weight:600;color:#7c3aed;">${s.option.toLocaleString('ko-KR')} 천원</span>
+      </div>`;
+      if(s.opts && s.opts.length){
+        s.opts.forEach(o=>{
+          rows += `<div style="display:flex;justify-content:space-between;gap:16px;padding-left:10px;font-size:11px;color:#999;">
+            <span>└ ${o.name}</span><span>${o.val.toLocaleString('ko-KR')}</span>
+          </div>`;
+        });
+      }
+    }
+    rows += `<div style="display:flex;justify-content:space-between;gap:16px;margin-top:6px;border-top:1px solid #e6eaf1;padding-top:5px;">
+      <span style="color:#888;">합계</span><span style="font-weight:700;color:${oc};">${val.toLocaleString('ko-KR')} 천원</span>
+    </div>
+    <div style="text-align:right;font-size:11px;font-weight:700;color:${oc};margin-top:2px;">${overTxt}</div>`;
+    el.innerHTML = rows;
+    el.style.visibility = 'hidden';
+    el.style.display = 'block';
+    /* getBoundingClientRect()로 실제 렌더 크기 확보 */
+    const elRect  = el.getBoundingClientRect();
+    const elW = elRect.width  || 200;
+    const elH = elRect.height || 120;
+    const wrap    = el.parentElement;
+    const wrapW   = wrap ? wrap.getBoundingClientRect().width  : 600;
+    const wrapH   = wrap ? wrap.getBoundingClientRect().height : 400;
+    let tx = tooltip.caretX + 16;
+    let ty = tooltip.caretY - elH / 2;
+    if(tx + elW > wrapW - 8) tx = tooltip.caretX - elW - 16;
+    if(tx < 4) tx = 4;
+    if(ty < 4) ty = 4;
+    if(ty + elH > wrapH - 4) ty = wrapH - elH - 4;
+    el.style.left = tx + 'px';
+    el.style.top  = ty + 'px';
+    el.style.visibility = 'visible';
+  };
+}
+const tgtShowTooltip = makeTgtTooltipFn('tgtTooltip');
+
+/* 막대 우측 레이블 플러그인 */
+const tgtBarLabelPlugin = {
+  id:'tgtBarLabel',
+  afterDatasetsDraw(chart){
+    if(!_tgtData) return;
+    const {ctx} = chart;
+    /* 차트 라벨 수에 맞게 slice — TOP5(메인) or 전체(상세) */
+    const labelCount = chart.data.labels.length;
+    const serials = [..._tgtData.serials].sort((a,b)=>b.total-a.total).slice(0, labelCount);
+    const target  = _tgtData.target;
+    /* 마지막 dataset(옵션 or 본체)의 bar.x 가 가장 오른쪽 */
+    const lastDsIdx = chart.data.datasets.length - 1;
+    const metaData  = chart.getDatasetMeta(lastDsIdx).data;
+    metaData.forEach((bar,i)=>{
+      const s = serials[i]; if(!s) return;
+      const val  = _tgtIncludeOpt ? s.total : s.direct+s.indirect;
+      const over = val - target;
+      const col  = val>target ? '#ef4444' : (val>target*0.95 ? '#eab308' : '#22a663');
+      ctx.save();
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 11px "Malgun Gothic",sans-serif';
+      ctx.fillStyle = col;
+      ctx.fillText(val.toLocaleString('ko-KR'), bar.x+6, bar.y+4);
+      ctx.font = '10px "Malgun Gothic",sans-serif';
+      const overTxt = (over>0?'▲+':'▼')+Math.abs(over).toLocaleString('ko-KR');
+      ctx.fillText(overTxt, bar.x+6, bar.y+15);
+      ctx.restore();
+    });
+  }
+};
+
+/* 요약 카드 */
+function renderSummaryCard(){
+  const el = document.getElementById('tgtSummaryCard');
+  if(!el) return;
+  if(!_tgtData){ el.innerHTML=''; return; }
+  const {target, serials, sig} = _tgtData;
+  const emoji = {RED:'🔴',YELLOW:'🟡',GREEN:'🟢',BLACK:'⚫'};
+  const vals = serials.map(s=>_tgtIncludeOpt?s.total:s.direct+s.indirect);
+  const avg  = Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
+  const exPct= ((avg-target)/target*100).toFixed(1);
+  const isOver = avg > target;
+  const oc = isOver ? '#ef4444' : '#22a663';
+  const dmEntry = Object.values(detailModels).flat().find(m=>m.name===_tgtModel);
+  const prodCnt = dmEntry ? dmEntry.cnt : '?';
+  el.innerHTML = `
+    <div class="tgt-sum-head"><span>${_tgtModel}</span><span>${emoji[sig]||''}</span></div>
+    <div>
+      <div class="sum-row"><span class="sum-label">목표원가</span><span class="sum-val" style="color:#e2453c;">${target.toLocaleString('ko-KR')} 천원</span></div>
+      <div class="sum-row"><span class="sum-label">평균 실적원가</span><span class="sum-val" style="color:${oc};">${avg.toLocaleString('ko-KR')} 천원</span></div>
+      <div class="sum-row"><span class="sum-label">평균 초과율</span><span class="sum-val" style="color:${oc};">${isOver?'+':''}${exPct}% ${isOver?'🔴':'🟢'}</span></div>
+      <div class="sum-row"><span class="sum-label">생산대수</span><span class="sum-val" style="color:var(--blue-900);">${prodCnt}대</span></div>
+    </div>`;
+}
+
+/* 차트 초기화 */
+function initTargetChart(){
+  _tgtData = targetData[_tgtModel];
+  renderSummaryCard();
+  const el = document.getElementById('tgtTooltip');
+  if(el) el.style.display='none';
+  if(!_tgtData){
+    if(_tgtChartInst){_tgtChartInst.destroy();_tgtChartInst=null;}
+    return;
+  }
+  const {target, serials} = _tgtData;
+  const sorted = [...serials].sort((a,b)=>b.total-a.total).slice(0,5); /* TOP 5 */
+  function bodyColor(s){
+    const v = _tgtIncludeOpt?s.total:s.direct+s.indirect;
+    if(v>target) return '#ef4444';
+    if(v>target*0.95) return '#eab308';
+    return '#22c55e';
+  }
+  const chartH = sorted.length*52+60;
+  const wrap = document.getElementById('tgtChartWrap');
+  if(wrap) wrap.style.height = chartH+'px';
+  if(_tgtChartInst){_tgtChartInst.destroy();_tgtChartInst=null;}
+  const bodyVals = sorted.map(s=>s.direct+s.indirect);
+  const optVals  = sorted.map(s=>_tgtIncludeOpt ? s.option : 0);
+  const maxV = Math.max(target, 72250, ...sorted.map(s=>_tgtIncludeOpt?s.total:s.direct+s.indirect));
+  _tgtChartInst = new Chart(document.getElementById('targetChart'),{
+    type:'bar',
+    plugins:[tgtRefPlugin, tgtBarLabelPlugin],
+    data:{
+      labels: sorted.map(s=>s.id),
+      datasets:[
+        {
+          label:'본체원가',
+          data: bodyVals,
+          backgroundColor: sorted.map(s=>bodyColor(s)),
+          stack:'s', barThickness:28,
+        },
+        {
+          label:'옵션원가',
+          data: optVals,
+          backgroundColor: sorted.map(s=>{
+            const v=_tgtIncludeOpt?s.total:s.direct+s.indirect;
+            if(v>target) return 'rgba(190,30,30,0.55)';
+            if(v>target*0.95) return 'rgba(180,140,0,0.55)';
+            return 'rgba(20,140,80,0.55)';
+          }),
+          stack:'s', barThickness:28,
+        }
+      ]
+    },
+    options:{
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      layout:{padding:{right:130, top:18, bottom:4, left:0}},
+      scales:{
+        x:{min:0, max:Math.ceil(maxV/5000)*5000+5000,
+           stacked:true, grid:{color:'#eef1f6'},
+           ticks:{font:{size:9}, callback:v=>v?v.toLocaleString('ko-KR'):'0'}},
+        y:{stacked:true, grid:{display:false},
+           ticks:{font:{size:11,weight:'bold'},color:'#333'}}
+      },
+      interaction:{mode:'index', axis:'y', intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{enabled:false, external:tgtShowTooltip}
+      }
+    }
+  });
+}
+
+/* 옵션 토글 */
+function setOptToggle(on){
+  _tgtIncludeOpt = on;
+  document.getElementById('btnOptOn').classList.toggle('active', on);
+  document.getElementById('btnOptOff').classList.toggle('active', !on);
+  initTargetChart();
+}
+
+/* 신호등/기종 드롭다운 */
+const SIG_LABEL2 = {BLACK:'⚫ BLACK', RED:'🔴 RED', YELLOW:'🟡 YELLOW', GREEN:'🟢 GREEN'};
+const SIG_ORDER2 = ['BLACK','RED','YELLOW','GREEN'];
+
+function buildModelDropdown(sig){
+  const sel = document.getElementById('tgtModelSel');
+  sel.innerHTML = '';
+  let allNames = [];
+  if(sig==='ALL'){
+    SIG_ORDER2.forEach(s=>{
+      const models = detailModels[s]||[];
+      if(!models.length) return;
+      const grp = document.createElement('optgroup');
+      grp.label = SIG_LABEL2[s];
+      models.forEach(m=>{
+        const o=document.createElement('option');
+        o.value=m.name; o.textContent=m.name;
+        if(m.name===_tgtModel) o.selected=true;
+        grp.appendChild(o); allNames.push(m.name);
+      });
+      sel.appendChild(grp);
+    });
+  } else {
+    const models = detailModels[sig]||[];
+    if(!models.length){sel.innerHTML='<option value="">기종 없음</option>';_tgtModel='';return;}
+    models.forEach(m=>{
+      const o=document.createElement('option');
+      o.value=m.name; o.textContent=m.name;
+      if(m.name===_tgtModel) o.selected=true;
+      sel.appendChild(o); allNames.push(m.name);
+    });
+  }
+  if(!allNames.includes(_tgtModel)) _tgtModel=allNames[0]||'';
+  sel.value=_tgtModel;
+}
+function onTgtSigChange(){
+  buildModelDropdown(document.getElementById('tgtSigSel').value);
+  _tgtModel=document.getElementById('tgtModelSel').value;
+  initTargetChart();
+}
+function onTgtModelChange(){
+  _tgtModel=document.getElementById('tgtModelSel').value;
+  initTargetChart();
+}
+
+/* 패널 토글 */
+function toggleProjectPanel(){
+  _panelOpen=!_panelOpen;
+  document.getElementById('tgtLayout').classList.toggle('open',_panelOpen);
+  const btn=document.getElementById('panelTogBtn');
+  btn.textContent=_panelOpen?'✕ 닫기':'절감활동 조회';
+  btn.style.background=_panelOpen?'#fbe0de':'#f0f4ff';
+  btn.style.color=_panelOpen?'#e2453c':'var(--blue-700)';
+  btn.style.borderColor=_panelOpen?'#e2453c':'var(--blue-500)';
+  setTimeout(()=>{if(_tgtChartInst)_tgtChartInst.resize();},420);
+}
+
+/* 상세보기 팝업 — 전체 오더 차트 */
+function openTargetDetail(){
+  if(!_tgtData){alert('기종 데이터가 없습니다.');return;}
+  const{target,serials}=_tgtData;
+  document.getElementById('tgtDetailTitle').innerHTML=
+    `목표 VS 실적 전체 오더 <span style="font-size:13px;color:var(--muted);font-weight:400;">${_tgtModel} · 목표원가 ${target.toLocaleString('ko-KR')}천원 · 총 ${serials.length}개 오더</span>`;
+  const sorted=[...serials].sort((a,b)=>b.total-a.total);
+  const chartH=sorted.length*52+70;
+  document.getElementById('tgtDetailBody').innerHTML=`
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center;">
+      <span style="background:#e8f0fb;color:var(--blue-700);font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;">기종: ${_tgtModel}</span>
+      <span style="background:#fbe0de;color:#e2453c;font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;">목표원가: ${target.toLocaleString('ko-KR')}천원</span>
+      <span style="background:${_tgtIncludeOpt?'#fdeed9':'#f1f5f9'};color:${_tgtIncludeOpt?'var(--orange)':'#64748b'};font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;">${_tgtIncludeOpt?'옵션포함':'옵션제외'}</span>
+      <div style="margin-left:auto;display:flex;gap:8px;font-size:11px;align-items:center;">
+        <span style="display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;background:#ef4444;border-radius:2px;"></span>목표초과</span>
+        <span style="display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;background:#eab308;border-radius:2px;"></span>근접(95%)</span>
+        <span style="display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;background:#22c55e;border-radius:2px;"></span>목표달성</span>
+        <span style="display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:10px;height:10px;background:rgba(120,120,200,0.5);border-radius:2px;"></span>옵션</span>
+      </div>
+    </div>
+    <div style="overflow-y:auto;max-height:calc(80vh - 120px);">
+      <div style="position:relative;height:${chartH}px;">
+        <canvas id="targetDetailChart"></canvas>
+        <div id="tgtDetailTooltip" style="display:none;position:absolute;pointer-events:none;background:rgba(255,255,255,.97);border:1px solid #e6eaf1;border-radius:8px;padding:10px 13px;font-size:12px;font-family:'Malgun Gothic',sans-serif;box-shadow:0 4px 16px rgba(30,50,90,.13);min-width:190px;z-index:99;"></div>
+      </div>
+    </div>`;
+  openModal('m-target-detail');
+  setTimeout(()=>{
+    if(_tgtDetailChartInst){_tgtDetailChartInst.destroy();_tgtDetailChartInst=null;}
+    function bodyColor(s){
+      const v=_tgtIncludeOpt?s.total:s.direct+s.indirect;
+      if(v>target) return '#ef4444';
+      if(v>target*0.95) return '#eab308';
+      return '#22c55e';
+    }
+    const bodyVals=sorted.map(s=>s.direct+s.indirect);
+    const optVals =sorted.map(s=>_tgtIncludeOpt?s.option:0);
+    const maxV=Math.max(target,72250,...sorted.map(s=>_tgtIncludeOpt?s.total:s.direct+s.indirect));
+    const detailTooltipFn=makeTgtTooltipFn('tgtDetailTooltip');
+    _tgtDetailChartInst=new Chart(document.getElementById('targetDetailChart'),{
+      type:'bar',
+      plugins:[tgtRefPlugin, tgtBarLabelPlugin],
+      data:{
+        labels:sorted.map(s=>s.id),
+        datasets:[
+          {label:'본체원가', data:bodyVals, backgroundColor:sorted.map(s=>bodyColor(s)), stack:'s', barThickness:28},
+          {label:'옵션원가', data:optVals,  backgroundColor:sorted.map(s=>{
+            const v=_tgtIncludeOpt?s.total:s.direct+s.indirect;
+            if(v>target) return 'rgba(190,30,30,0.55)';
+            if(v>target*0.95) return 'rgba(180,140,0,0.55)';
+            return 'rgba(20,140,80,0.55)';
+          }), stack:'s', barThickness:28}
+        ]
+      },
+      options:{
+        indexAxis:'y', responsive:true, maintainAspectRatio:false,
+        layout:{padding:{right:130,top:18,bottom:4,left:0}},
+        scales:{
+          x:{min:0,max:Math.ceil(maxV/5000)*5000+5000,stacked:true,
+             grid:{color:'#eef1f6'},ticks:{font:{size:9},callback:v=>v?v.toLocaleString('ko-KR'):'0'}},
+          y:{stacked:true,grid:{display:false},ticks:{font:{size:11,weight:'bold'},color:'#333'}}
+        },
+        interaction:{mode:'index', axis:'y', intersect:false},
+        plugins:{legend:{display:false},tooltip:{enabled:false,external:detailTooltipFn}}
+      }
+    });
+  }, 60);
+}
+
+/* ================= 절감 활동 관리 (밸류체인) ================= */
+const STATUS_CFG = {
+  plan: {label:'🔵 계획중',cls:'st-plan'},
+  doing:{label:'🟡 진행중',cls:'st-doing'},
+  late: {label:'🔴 지연',  cls:'st-late'},
+  done: {label:'🟢 완료',  cls:'st-done'},
+};
+const VC_LIST = ['ALL','구매','생산','설계','판관비','기타'];
+let _vcTab   = 'ALL';
+let _formActs = [];
+
+const DEFAULT_TASKS = [
+  {id:1,name:'한국 발송 사급품 현지화',vc:'구매',model:'VESTA-1100',
+   assignee:'생산기술팀 / VI',dueDate:'2026-06-25',status:'doing',progress:20,
+   targetSaving:0,currentSaving:0,
+   activities:[
+     {name:'사급품 목록화',date:'2026-05-29',done:true},
+     {name:'전환 가능 품목 분류',date:'2026-06-12',done:false},
+     {name:'거래처 및 단가 세팅',date:'2026-06-25',done:false},
+     {name:'구입품 승인 절차',date:'2026-06-19',done:false},
+     {name:'대만 제작품 설계 변경',date:'2026-06-19',done:false},
+     {name:'BOM 수정 및 공문배포',date:'2026-06-25',done:false},
+   ],memo:'대만 현지 조달 전환으로 원가 절감 추진'},
+  {id:2,name:'NC 대만현지 발주 운영',vc:'구매',model:'VESTA-1100',
+   assignee:'재무전략실 / 구매팀',dueDate:'2026-06-01',status:'done',progress:100,
+   targetSaving:0,currentSaving:0,
+   activities:[
+     {name:'화낙 보수료 지불 주체 결정',date:'2026-05-29',done:true},
+     {name:'대만 발주 시작',date:'2026-06-01',done:true},
+     {name:'BOM 수정 및 공문배포',date:'2026-06-01',done:true},
+   ],memo:'화낙 보수료 본사 부담 결정. 실제 대만 투입 예정일 10월 이후'},
+  {id:3,name:'실시간 원가정보 조회 P/G 개발',vc:'기타',model:'전기종',
+   assignee:'재무전략실 / 정보실',dueDate:'2026-06-25',status:'doing',progress:40,
+   targetSaving:0,currentSaving:0,
+   activities:[
+     {name:'개발 컨셉 정의',date:'2026-06-05',done:true},
+     {name:'화면설계',date:'2026-06-09',done:true},
+     {name:'P/G 개발',date:'2026-06-19',done:false},
+     {name:'테스트 검증',date:'2026-06-23',done:false},
+     {name:'System Open',date:'2026-06-25',done:false},
+   ],memo:'원가 손실 즉각 인지 시스템 구축. 2026-06-25 오픈 목표'},
+  {id:4,name:'재료비 668만원 절감',vc:'구매',model:'VESTA-1100',
+   assignee:'VI / 생산기술팀',dueDate:'2026-06-25',status:'doing',progress:25,
+   targetSaving:668,currentSaving:0,
+   activities:[
+     {name:'아이템 발굴',date:'2026-06-05',done:true},
+     {name:'단가 분석 및 대체업체 협의',date:'2026-06-19',done:false},
+     {name:'설계 검토 및 승인',date:'2026-06-19',done:false},
+     {name:'BOM 수정 및 공문배포',date:'2026-06-25',done:false},
+   ],memo:'재료비 668만원 절감 목표. 대체업체 협의 진행중'},
+];
+
+let _tasks  = JSON.parse(localStorage.getItem('costTasks3')||'null') || DEFAULT_TASKS;
+let _nextId = Math.max(0,..._tasks.map(t=>t.id))+1;
+function saveTasks(){ localStorage.setItem('costTasks3',JSON.stringify(_tasks)); }
+
+/* VC 탭 */
+function setVcTab(vc, btn){
+  _vcTab=vc;
+  document.querySelectorAll('.vc-tab').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  renderTaskTable();
+}
+function updateVcBadges(){
+  VC_LIST.forEach(vc=>{
+    const el=document.getElementById('vcb-'+vc); if(!el) return;
+    el.textContent = vc==='ALL'?_tasks.length:_tasks.filter(t=>t.vc===vc).length;
+  });
+}
+function isDueSoon(d){
+  const diff=(new Date(d)-new Date())/(86400000);
+  return diff>=0 && diff<=7;
+}
+
+/* 테이블 렌더링 */
+function renderTaskTable(){
+  updateVcBadges();
+  const wrap=document.getElementById('taskTableWrap'); if(!wrap) return;
+  const list=_vcTab==='ALL'?_tasks:_tasks.filter(t=>t.vc===_vcTab);
+  if(!list.length){
+    wrap.innerHTML='<div style="text-align:center;padding:30px;color:var(--muted);font-size:13px;">과제 없음</div>';
+    return;
+  }
+  const rows=list.map(t=>{
+    const sc=STATUS_CFG[t.status]||STATUS_CFG.plan;
+    const p=t.progress||0;
+    const pc=p>=100?'#22c55e':p>=50?'#2f6fd0':'#eab308';
+    const dw=isDueSoon(t.dueDate);
+    const acts=t.activities.map((a,ai,arr)=>{
+      const pf=ai===arr.length-1?'└':'├';
+      return `<div class="exp-act ${a.done?'exp-done':'exp-todo'}">${pf} ${a.done?'✅':'⬜'} ${a.name} <span style="color:#aaa;font-size:10px;margin-left:6px;">(${a.date})</span></div>`;
+    }).join('');
+    const memo=t.memo?`<div style="margin-top:6px;font-size:11px;color:var(--muted);background:#fff;border-left:3px solid var(--line);padding:4px 8px;border-radius:4px;">${t.memo}</div>`:'';
+    return `<tr class="task-row" id="row-${t.id}" onclick="toggleExpand(${t.id})">
+      <td style="font-weight:700;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${t.name}">${t.name}</td>
+      <td style="white-space:nowrap;">${t.model}</td>
+      <td style="white-space:nowrap;font-size:11px;color:var(--muted);">${t.assignee}</td>
+      <td class="${dw?'due-warn':''}" style="white-space:nowrap;">${t.dueDate}</td>
+      <td style="min-width:90px;">
+        <div style="display:flex;align-items:center;gap:5px;">
+          <div class="mini-prog"><div class="mini-fill" style="width:${p}%;background:${pc};"></div></div>
+          <span style="font-size:10px;font-weight:700;color:${pc};">${p}%</span>
+        </div>
+      </td>
+      <td><span class="st-badge ${sc.cls}">${sc.label}</span></td>
+    </tr>
+    <tr id="exp-${t.id}" style="display:none;">
+      <td class="expand-cell" colspan="6">
+        <div class="expand-inner">
+          ${acts}${memo}
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <button class="task-btn edit" onclick="event.stopPropagation();editTask(${t.id})">수정</button>
+            <button class="task-btn del"  onclick="event.stopPropagation();deleteTask(${t.id})">삭제</button>
+          </div>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+  wrap.innerHTML=`<table class="task-tbl">
+    <thead><tr>
+      <th>과제명</th><th>대상기종</th><th>담당자</th>
+      <th>마감일</th><th>진행률</th><th>상태</th>
+    </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function toggleExpand(id){
+  const exp=document.getElementById('exp-'+id);
+  const row=document.getElementById('row-'+id);
+  if(!exp) return;
+  const open=exp.style.display!=='none';
+  document.querySelectorAll('[id^="exp-"]').forEach(r=>r.style.display='none');
+  document.querySelectorAll('.task-row').forEach(r=>r.classList.remove('expanded'));
+  if(!open){ exp.style.display=''; row.classList.add('expanded'); }
+}
+
+/* 새 과제 폼 */
+function openTaskForm(editT){
+  _formActs = editT ? editT.activities.map(a=>({...a})) : [];
+  const t=editT||{};
+  const vcOpts=['구매','생산','설계','판관비','기타'].map(v=>`<option${(t.vc||'구매')===v?' selected':''}>${v}</option>`).join('');
+  const mOpts=['VESTA-1100','Hi-TECH 450A','Hi-TECH 230A','SIRIUS-850','SIRIUS-1750','M4-5AX','전기종'].map(v=>`<option${(t.model||'VESTA-1100')===v?' selected':''}>${v}</option>`).join('');
+  const stOpts=[['plan','계획중'],['doing','진행중'],['late','지연'],['done','완료']].map(([v,l])=>`<option value="${v}"${(t.status||'plan')===v?' selected':''}>${l}</option>`).join('');
+  const w=document.getElementById('taskFormWrap');
+  w.style.display='block';
+  w.innerHTML=`<div class="task-form">
+    <div style="font-size:13px;font-weight:800;color:var(--blue-900);margin-bottom:10px;">${editT?'✏️ 과제 수정':'+ 새 과제 등록'}</div>
+    <div class="form-row2">
+      <div class="form-r"><label>밸류체인</label><select id="f-vc">${vcOpts}</select></div>
+      <div class="form-r"><label>진행상태</label><select id="f-status">${stOpts}</select></div>
+    </div>
+    <div class="form-r"><label>과제명</label><input id="f-name" value="${t.name||''}" placeholder="과제명"></div>
+    <div class="form-row2">
+      <div class="form-r"><label>대상기종</label><select id="f-model">${mOpts}</select></div>
+      <div class="form-r"><label>마감일</label><input id="f-due" type="date" value="${t.dueDate||''}"></div>
+    </div>
+    <div class="form-r"><label>담당자</label><input id="f-assignee" value="${t.assignee||''}" placeholder="부서 / 담당자"></div>
+    <div class="form-row2">
+      <div class="form-r"><label>목표절감액(만원)</label><input id="f-target" type="number" min="0" value="${t.targetSaving||0}"></div>
+      <div class="form-r"><label>진행률(%)</label><input id="f-prog" type="number" min="0" max="100" value="${t.progress||0}"></div>
+    </div>
+    <div class="form-r"><label>세부활동</label>
+      <div id="f-acts"></div>
+      <button type="button" onclick="addFormAct()" style="margin-top:4px;background:var(--blue-100);color:var(--blue-700);border:none;border-radius:5px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">+ 활동 추가</button>
+    </div>
+    <div class="form-r"><label>메모</label><textarea id="f-memo" rows="2" placeholder="메모...">${t.memo||''}</textarea></div>
+    <div class="form-btns">
+      <button class="btn-cancel" onclick="closeTaskForm()">취소</button>
+      <button class="btn-save" onclick="saveTaskForm(${editT?editT.id:'null'})">저장</button>
+    </div>
+  </div>`;
+  renderFormActs();
+  w.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function renderFormActs(){
+  const c=document.getElementById('f-acts'); if(!c) return;
+  c.innerHTML=_formActs.map((a,i)=>`
+    <div class="act-inp-row">
+      <input value="${a.name}" placeholder="활동명" onchange="_formActs[${i}].name=this.value">
+      <input type="date" value="${a.date}" onchange="_formActs[${i}].date=this.value">
+      <label style="display:flex;align-items:center;gap:3px;font-size:11px;white-space:nowrap;cursor:pointer;">
+        <input type="checkbox" ${a.done?'checked':''} onchange="_formActs[${i}].done=this.checked" style="width:auto;">완료
+      </label>
+    </div>`).join('');
+}
+function addFormAct(){ _formActs.push({name:'',date:'',done:false}); renderFormActs(); }
+function closeTaskForm(){
+  const w=document.getElementById('taskFormWrap');
+  w.style.display='none'; w.innerHTML=''; _formActs=[];
+}
+function saveTaskForm(editId){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){alert('과제명을 입력하세요.');return;}
+  const task={
+    id:editId||_nextId++, name,
+    vc:       document.getElementById('f-vc').value,
+    model:    document.getElementById('f-model').value,
+    assignee: document.getElementById('f-assignee').value.trim(),
+    dueDate:  document.getElementById('f-due').value,
+    status:   document.getElementById('f-status').value,
+    progress: parseInt(document.getElementById('f-prog').value)||0,
+    targetSaving: parseInt(document.getElementById('f-target').value)||0,
+    currentSaving:0,
+    activities: _formActs.filter(a=>a.name.trim()),
+    memo: document.getElementById('f-memo').value.trim(),
+  };
+  if(editId){const i=_tasks.findIndex(t=>t.id===editId);if(i>=0)_tasks[i]=task;}
+  else _tasks.unshift(task);
+  saveTasks(); closeTaskForm(); renderTaskTable();
+}
+function editTask(id){ const t=_tasks.find(t=>t.id===id); if(t) openTaskForm(t); }
+function deleteTask(id){
+  if(!confirm('삭제하시겠습니까?')) return;
+  _tasks=_tasks.filter(t=>t.id!==id); saveTasks(); renderTaskTable();
+}
+
+/* 초기화 */
+buildModelDropdown('YELLOW');
+initTargetChart();
+renderTaskTable();
+
+
+/* ================= 전체보기 차트 ================= */
+const SIG_COLOR = {RED:'#ef4444', YELLOW:'#eab308', GREEN:'#22c55e', BLACK:'#333'};
+let _allRows = [];
+let _allChartInst = null;
+
+const allBarLabelPlugin = {
+  id:'allBarLabel',
+  afterDatasetsDraw(chart){
+    if(!_allRows.length) return;
+    const {ctx} = chart;
+    const meta0 = chart.getDatasetMeta(0);
+    const meta1 = chart.getDatasetMeta(1);
+    _allRows.forEach((d,i)=>{
+      const b0 = meta0.data[i], b1 = meta1.data[i];
+      if(!b0||!b1) return;
+      const topY = Math.min(b0.y, b1.y);
+      const cx   = b0.x;
+      ctx.save();
+      ctx.textAlign = 'center';
+      /* 신호등 도트 */
+      ctx.fillStyle = SIG_COLOR[d.sig]||'#999';
+      ctx.beginPath();
+      ctx.arc(cx, topY - 30, 4, 0, Math.PI*2);
+      ctx.fill();
+      /* 총원가율 */
+      ctx.font = 'bold 10px "Malgun Gothic",sans-serif';
+      ctx.fillStyle = '#ef4444';
+      ctx.fillText(d.rate.toFixed(1)+'%', cx, topY - 18);
+      /* 대수 */
+      ctx.font = '10px "Malgun Gothic",sans-serif';
+      ctx.fillStyle = '#666';
+      ctx.fillText(d.cnt+'대', cx, topY - 7);
+      ctx.restore();
+    });
+  }
+};
+
+const allRefLinePlugin = {
+  id:'allRefLine',
+  afterDraw(chart){
+    const {ctx, chartArea, scales} = chart;
+    if(!scales.y) return;
+    const y = scales.y.getPixelForValue(100);
+    ctx.save();
+    ctx.strokeStyle = '#555';
+    ctx.setLineDash([6,4]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(chartArea.left, y);
+    ctx.lineTo(chartArea.right, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = 'bold 10px "Malgun Gothic",sans-serif';
+    ctx.fillStyle = '#555';
+    ctx.textAlign = 'left';
+    ctx.fillText('100% (생산액)', chartArea.right + 6, y + 4);
+    ctx.restore();
+  }
+};
+
+let _allTipEl = null;
+function getAllTip(){
+  if(!_allTipEl){
+    _allTipEl = document.createElement('div');
+    _allTipEl.style.cssText='position:fixed;background:#fff;border-radius:10px;box-shadow:0 4px 20px rgba(30,50,90,.18);padding:12px 16px;pointer-events:none;opacity:0;transition:opacity .1s;z-index:9999;min-width:190px;border:1px solid #e6eaf1;font-family:"Malgun Gothic","Segoe UI",sans-serif;font-size:12px;';
+    document.body.appendChild(_allTipEl);
+  }
+  return _allTipEl;
+}
+function allTooltipFn(context){
+  const {chart, tooltip} = context;
+  const el = getAllTip();
+  if(tooltip.opacity===0){el.style.opacity='0';return;}
+  const di  = tooltip.dataPoints[0].dataIndex;
+  const dsi = tooltip.dataPoints[0].datasetIndex;
+  const d   = _allRows[di];
+  if(!d){el.style.opacity='0';return;}
+  const isDir  = dsi===0;
+  const color  = isDir ? '#ef4444' : '#1e3a5f';
+  const sigCol = SIG_COLOR[d.sig]||'#999';
+
+  function row(label, val){
+    return `<div style="display:flex;justify-content:space-between;gap:20px;padding:2px 0;">
+      <span style="color:#7a8499;">${label}</span>
+      <span style="font-weight:600;color:#222;">${typeof val==='number'?val.toLocaleString('ko-KR')+'천원':val}</span>
+    </div>`;
+  }
+  function rowBold(label, val, c){
+    return `<div style="display:flex;justify-content:space-between;gap:20px;padding:2px 0;">
+      <span style="color:#7a8499;">${label}</span>
+      <span style="font-weight:800;color:${c||color};">${typeof val==='number'?val.toLocaleString('ko-KR')+'천원':val}</span>
+    </div>`;
+  }
+
+  let detail='';
+  if(isDir){
+    detail = row('재료비',d.mat)+row('가공비',d.proc)+row('조립비',d.asm)+row('판매직접비',d.saleDirect)
+           + `<div style="border-top:1px dashed #ddd;margin:5px 0;"></div>`
+           + rowBold('소계',d.dirSum);
+  } else {
+    detail = row('제조간접비',d.mfgInd)+row('판매간접비',d.saleInd)
+           + `<div style="border-top:1px dashed #ddd;margin:5px 0;"></div>`
+           + rowBold('소계',d.indSum);
+  }
+
+  el.innerHTML=`
+    <div style="font-size:13px;font-weight:800;color:${color};margin-bottom:7px;padding-bottom:6px;border-bottom:2px solid ${color}22;">
+      ${isDir?'🔴 직접비':'🔵 간접비'}
+      <span style="font-size:11px;color:#555;font-weight:600;margin-left:4px;">${d.name}</span>
+      <span style="font-size:10px;padding:2px 6px;border-radius:10px;background:${sigCol}22;color:${sigCol};font-weight:700;margin-left:4px;">${d.sig}</span>
+    </div>
+    ${detail}`;
+
+  const rect = chart.canvas.getBoundingClientRect();
+  el.style.opacity='1';
+  const tx = rect.left + tooltip.caretX + 14;
+  const ty = rect.top  + tooltip.caretY - 10;
+  /* 화면 오른쪽 넘침 방지 */
+  el.style.left = (tx + 210 > window.innerWidth ? tx - 224 : tx) + 'px';
+  el.style.top  = ty + 'px';
+}
+
+function openTop5All(){
+  /* 모든 기종 수집 후 총원가율 내림차순 정렬 */
+  _allRows = [
+    ...detailModels.RED.map(m=>({...m, sig:'RED'})),
+    ...detailModels.YELLOW.map(m=>({...m, sig:'YELLOW'})),
+    ...detailModels.GREEN.map(m=>({...m, sig:'GREEN'})),
+    ...detailModels.BLACK.map(m=>({...m, sig:'BLACK'})),
+  ].sort((a,b)=>b.rate-a.rate);
+
+  /* 모달을 먼저 열어 DOM 렌더링 후 차트 생성 */
+  openModal('m-top5all');
+
+  setTimeout(()=>{
+    if(_allChartInst){_allChartInst.destroy();_allChartInst=null;}
+
+    const BAR_W  = 50;
+    const chartW = _allRows.length * BAR_W + 160;
+    const chartH = 380;
+
+    const wrap   = document.getElementById('allChartWrap');
+    wrap.style.width  = chartW + 'px';
+    wrap.style.height = chartH + 'px';
+
+    const canvas = document.getElementById('allModelsChart');
+    canvas.width  = chartW;
+    canvas.height = chartH;
+    canvas.style.width  = chartW + 'px';
+    canvas.style.height = chartH + 'px';
+
+    _allChartInst = new Chart(canvas,{
+      type:'bar',
+      plugins:[allRefLinePlugin, allBarLabelPlugin],
+      data:{
+        labels: _allRows.map(r=>r.name),
+        datasets:[
+          {label:'직접비', data:_allRows.map(r=>+(r.dirSum/r.prod*100).toFixed(1)), backgroundColor:'#ef4444', stack:'s', barThickness:30},
+          {label:'간접비', data:_allRows.map(r=>+(r.indSum/r.prod*100).toFixed(1)), backgroundColor:'#1e3a5f', stack:'s', barThickness:30},
+        ]
+      },
+      options:{
+        responsive:false,
+        maintainAspectRatio:false,
+        layout:{padding:{right:100, top:48, bottom:4, left:8}},
+        scales:{
+          x:{
+            stacked:true,
+            grid:{display:false},
+            ticks:{font:{size:10,family:'"Malgun Gothic",sans-serif'},color:'#444',maxRotation:40,minRotation:30}
+          },
+          y:{
+            stacked:true, min:0, max:165,
+            grid:{color:'#eef1f6'},
+            ticks:{stepSize:20, font:{size:10}, callback:v=>v+'%'},
+            title:{display:true,text:'총원가 (%)',font:{size:10},color:'#7a8499'}
+          }
+        },
+        plugins:{
+          legend:{display:false},
+          tooltip:{enabled:false, external:allTooltipFn}
+        }
+      }
+    });
+  }, 60);
+}
 </script>
 </body>
 </html>
