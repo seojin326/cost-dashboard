@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>원가 관리 대시보드</title>
+<title>원가 혁신 대시보드</title>
 <style>
   :root{
     --blue-900:#1a3a6b; --blue-700:#234b8a; --blue-500:#2f6fd0; --blue-100:#e8f0fb;
@@ -191,18 +191,18 @@
     background:#fff url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%228%22 height=%225%22><path d=%22M0 0l4 5 4-5z%22 fill=%22%237a8499%22/></svg>') no-repeat right 10px center;
     appearance:none;cursor:pointer;outline:none;}
   .filter-sel:focus{border-color:var(--blue-500);}
-  /* ③ 슬라이드 패널 */
-  .tgt-section{display:flex;flex-direction:column;}
-  /* 차트행 */
-  .tgt-chart-row{padding:10px 18px 8px;}
-  /* 슬라이드 패널 — grid-template-rows 로 아래로 스르륵 */
-  .tgt-slide{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.4,0,.2,1);border-top:0px solid var(--blue-100);transition:grid-template-rows .4s cubic-bezier(.4,0,.2,1),border-top-color .4s;}
-  .tgt-slide.open{grid-template-rows:1fr;border-top:2px solid var(--blue-100);}
-  .tgt-slide-inner{overflow:hidden;min-height:0;}
-  /* 20% | 80% 분할 */
-  .tgt-panel-grid{display:grid;grid-template-columns:2fr 8fr;height:480px;}
-  .tgt-sum-panel{border-right:1px solid var(--line);background:#f7f9fe;padding:14px 12px;overflow-y:auto;}
-  .tgt-act-panel{display:flex;flex-direction:column;overflow:hidden;background:#fafbfe;}
+  /* ③ 좌우 분할 슬라이드 */
+  .tgt-lr{display:grid;grid-template-columns:1fr 0px;overflow:hidden;
+    align-items:start;
+    transition:grid-template-columns .4s cubic-bezier(.4,0,.2,1);}
+  .tgt-lr.open{grid-template-columns:2fr 8fr;}
+  /* 좌: 차트 컬럼 — 내용 높이에 맞게 자동 */
+  .tgt-chart-col2{min-width:0;padding:10px 14px 0 18px;display:flex;align-items:flex-start;gap:12px;}
+  #tgtChartOuter{transition:opacity .35s ease, max-width .4s cubic-bezier(.4,0,.2,1);}
+  #tgtChartOuter.hiding{opacity:0;}
+  /* 우: 절감활동 패널 컬럼 — 자체 고정 높이로 스크롤 */
+  .tgt-act-col{min-width:0;overflow:hidden;border-left:2px solid var(--blue-100);background:#fafbfe;
+    display:flex;flex-direction:column;height:460px;}
   .tgt-panel-inner{display:flex;flex-direction:column;height:100%;}
   /* 패널 토글 버튼 */
   .panel-tog{background:var(--blue-100);border:1.5px solid var(--blue-500);color:var(--blue-700);border-radius:7px;width:30px;height:30px;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;transition:.15s;}
@@ -278,6 +278,36 @@
   .mini-prog{height:5px;background:#eef1f6;border-radius:3px;overflow:hidden;width:72px;display:inline-block;vertical-align:middle;}
   .mini-fill{height:100%;border-radius:3px;}
   .due-warn{color:#ef4444!important;font-weight:700!important;}
+  /* 뷰 전환 탭 */
+  .view-tog{display:flex;gap:4px;}
+  .view-tog button{background:#f1f5f9;border:1.5px solid #e6eaf1;color:var(--muted);border-radius:7px;
+    padding:4px 11px;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;}
+  .view-tog button.active{background:var(--blue-500);border-color:var(--blue-500);color:#fff;}
+  /* 간트차트 */
+  .gantt-wrap{display:flex;height:100%;min-height:0;overflow:hidden;}
+  .gantt-name-col{width:200px;flex-shrink:0;overflow:hidden;border-right:1px solid var(--line);}
+  .gantt-name-col .gn-head{height:36px;border-bottom:1px solid var(--line);background:#f7f9fe;
+    display:flex;align-items:center;padding:0 10px;font-size:11px;font-weight:700;color:var(--muted);}
+  .gantt-name-row{height:28px;display:flex;align-items:center;padding:0 10px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .gantt-name-row.g-task{font-weight:700;color:var(--blue-900);background:#f0f4ff;border-top:1px solid #dde6f8;}
+  .gantt-name-row.g-act{padding-left:20px;color:#555;}
+  .gantt-timeline{flex:1;overflow-x:auto;overflow-y:hidden;position:relative;}
+  .gantt-header{height:36px;border-bottom:1px solid var(--line);background:#f7f9fe;display:flex;position:sticky;top:0;z-index:2;}
+  .gantt-date-cell{flex-shrink:0;border-right:1px solid #eef1f6;display:flex;align-items:center;
+    justify-content:center;font-size:10px;color:var(--muted);font-weight:600;}
+  .gantt-body{position:relative;}
+  .gantt-row{height:28px;position:relative;border-bottom:1px solid #f5f7fa;}
+  .gantt-row.g-task-row{background:#f0f4ff;border-top:1px solid #dde6f8;}
+  .gantt-row.g-act-row{background:#fff;}
+  .gantt-grid-line{position:absolute;top:0;bottom:0;border-left:1px solid #eef1f6;pointer-events:none;}
+  .gantt-today-line{position:absolute;top:0;bottom:0;border-left:2px dashed #ef4444;z-index:3;pointer-events:none;}
+  .gantt-bar{position:absolute;top:6px;height:16px;border-radius:4px;transition:.2s;}
+  .gantt-bar.done{background:#22c55e;opacity:.85;}
+  .gantt-bar.doing{background:#eab308;opacity:.85;}
+  .gantt-bar.late{background:#ef4444;opacity:.9;}
+  .gantt-bar-label{position:absolute;top:7px;font-size:9px;color:#fff;font-weight:700;
+    padding:0 4px;white-space:nowrap;overflow:hidden;line-height:14px;}
+  .gantt-scroll-body{overflow-y:auto;flex:1;}
   /* 신호등 도넛 툴팁 */
   .signal-tooltip{
     position:fixed;background:#fff;border-radius:10px;
@@ -295,8 +325,8 @@
 <body>
 <header>
   <div>
-    <h1>원가 관리 대시보드</h1>
-    <div class="sub">Cost Management Dashboard · 제조원가 절감 통합 모니터링</div>
+    <h1>원가 혁신 대시보드</h1>
+    <div class="sub">제조원가 절감 및 목표원가 통합관리 시스템</div>
   </div>
   <div style="display:flex;align-items:center;gap:14px;">
     <div class="meta">
@@ -313,22 +343,56 @@
 <div class="wrap">
 
   <!-- 기준 연월 선택 -->
-  <div style="display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-bottom:8px;">
-    <label style="font-size:13px;color:var(--muted);font-weight:600;">기준 연월</label>
-    <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--blue-700);cursor:pointer;
-      border:1.5px solid var(--blue-500);border-radius:6px;padding:4px 10px;background:#fff;user-select:none;">
-      <input type="checkbox" id="chkCumul" style="accent-color:var(--blue-500);width:14px;height:14px;cursor:pointer;">
-      누계
-    </label>
-    <button id="ymPrev" onclick="moveYM(-1)" style="border:1.5px solid var(--blue-500);background:#fff;color:var(--blue-500);border-radius:6px;width:28px;height:28px;font-size:14px;cursor:pointer;font-weight:700;line-height:1;">‹</button>
-    <select id="baseYM" onchange="syncYMArrows()" style="border:1.5px solid var(--blue-500);border-radius:7px;padding:5px 28px 5px 12px;font-size:13px;font-weight:700;color:var(--blue-700);background:#fff url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22><path d=%22M0 0l5 6 5-6z%22 fill=%22%232f6fd0%22/></svg>') no-repeat right 10px center;appearance:none;cursor:pointer;outline:none;">
-      <option>2026 / 01</option>
-      <option>2026 / 02</option>
-      <option>2026 / 03</option>
-      <option>2026 / 04</option>
-      <option selected>2026 / 05</option>
-    </select>
-    <button id="ymNext" onclick="moveYM(1)" style="border:1.5px solid var(--blue-500);background:#fff;color:var(--blue-500);border-radius:6px;width:28px;height:28px;font-size:14px;cursor:pointer;font-weight:700;line-height:1;">›</button>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
+    <!-- 환율 기준 -->
+    <div style="display:flex;align-items:center;gap:14px;">
+      <span style="font-size:13px;color:var(--muted);font-weight:600;">환율 기준</span>
+      <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;">
+        <input type="radio" name="fxBase" value="plan" checked style="accent-color:var(--blue-500);width:14px;height:14px;cursor:pointer;">
+        사업계획
+      </label>
+      <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;">
+        <input type="radio" name="fxBase" value="ops" style="accent-color:var(--blue-500);width:14px;height:14px;cursor:pointer;">
+        운영계획
+      </label>
+      <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;">
+        <input type="radio" name="fxBase" value="current" style="accent-color:var(--blue-500);width:14px;height:14px;cursor:pointer;">
+        현재환율
+      </label>
+    </div>
+    <!-- 조회기간 -->
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span style="font-size:13px;color:var(--muted);font-weight:700;">※ 조회기간 :</span>
+      <!-- 시작 연월 -->
+      <button id="ymFromPrev" onclick="moveYMFrom(-1)" style="border:1.5px solid var(--blue-500);background:#fff;color:var(--blue-500);border-radius:6px;width:26px;height:26px;font-size:13px;cursor:pointer;font-weight:700;line-height:1;">‹</button>
+      <select id="ymFrom" onchange="syncYMArrows()" style="border:1.5px solid var(--blue-500);border-radius:7px;padding:4px 26px 4px 10px;font-size:13px;font-weight:700;color:var(--blue-700);background:#fff url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22><path d=%22M0 0l5 6 5-6z%22 fill=%22%232f6fd0%22/></svg>') no-repeat right 8px center;appearance:none;cursor:pointer;outline:none;">
+        <option>2026/01</option>
+        <option>2026/02</option>
+        <option>2026/03</option>
+        <option>2026/04</option>
+        <option selected>2026/05</option>
+      </select>
+      <button id="ymFromNext" onclick="moveYMFrom(1)" style="border:1.5px solid var(--blue-500);background:#fff;color:var(--blue-500);border-radius:6px;width:26px;height:26px;font-size:13px;cursor:pointer;font-weight:700;line-height:1;">›</button>
+      <span id="ymToGroup" style="display:flex;align-items:center;gap:6px;">
+        <span style="font-size:14px;color:var(--muted);font-weight:700;">~</span>
+        <!-- 종료 연월 -->
+        <button id="ymToPrev" onclick="moveYMTo(-1)" style="border:1.5px solid var(--blue-500);background:#fff;color:var(--blue-500);border-radius:6px;width:26px;height:26px;font-size:13px;cursor:pointer;font-weight:700;line-height:1;">‹</button>
+        <select id="ymTo" onchange="syncYMArrows()" style="border:1.5px solid var(--blue-500);border-radius:7px;padding:4px 26px 4px 10px;font-size:13px;font-weight:700;color:var(--blue-700);background:#fff url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2020/svg%22 width=%2210%22 height=%226%22><path d=%22M0 0l5 6 5-6z%22 fill=%22%232f6fd0%22/></svg>') no-repeat right 8px center;appearance:none;cursor:pointer;outline:none;">
+          <option>2026/01</option>
+          <option>2026/02</option>
+          <option>2026/03</option>
+          <option>2026/04</option>
+          <option selected>2026/05</option>
+        </select>
+        <button id="ymToNext" onclick="moveYMTo(1)" style="border:1.5px solid var(--blue-500);background:#fff;color:var(--blue-500);border-radius:6px;width:26px;height:26px;font-size:13px;cursor:pointer;font-weight:700;line-height:1;">›</button>
+      </span>
+      <!-- 이후 체크박스 -->
+      <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;
+        border:1.5px solid var(--line);border-radius:6px;padding:3px 10px;background:#fff;user-select:none;margin-left:2px;">
+        <input type="checkbox" id="chkAfter" style="accent-color:var(--blue-500);width:14px;height:14px;cursor:pointer;">
+        이후
+      </label>
+    </div>
   </div>
 
   <!-- KPI 카드 -->
@@ -347,12 +411,12 @@
       <div class="val" style="color:var(--red);">-47,832<small style="color:var(--red);">만원</small></div>
       <div class="sub-info">14대 / 9기종</div>
     </div>
-    <!-- ③ 기획원가 초과 -->
+    <!-- ③ 목표원가 초과 -->
     <div class="kpi accent-o">
       <div class="ico">🚫</div>
-      <div class="label">기획원가 초과 <span style="font-weight:400;font-size:11px;">(기획 대비 실적)</span></div>
-      <div class="val" style="color:var(--orange);">-3,700<small style="color:var(--orange);">만원</small></div>
-      <div class="sub-info">21대 / 17기종</div>
+      <div class="label">목표원가 초과 <span style="font-weight:400;font-size:11px;">(목표 대비 실적)</span></div>
+      <div class="val" style="color:var(--orange);" id="kpiExceedVal">-3,700<small style="color:var(--orange);">만원</small></div>
+      <div class="sub-info" id="kpiExceedSub">21대 / 17기종</div>
     </div>
     <!-- ④ 원가 절감 활동 기종 -->
     <div class="kpi">
@@ -369,7 +433,7 @@
     <!-- ① 기종별 원가 현황 (당월) -->
     <div class="card" style="margin-bottom:0;">
       <div class="card-head">
-        <h2>기종별 원가 현황 <span style="font-size:12px;color:var(--muted);font-weight:400;">(당월)</span></h2>
+        <h2>기종별 원가 현황</h2>
         <button class="btn" onclick="openSignalDetail()">상세보기</button>
       </div>
       <div class="card-body">
@@ -435,7 +499,7 @@
     <!-- ② 총원가 TOP 5 (당월) -->
     <div class="card" style="margin-bottom:0;">
       <div class="card-head">
-        <h2>총원가 TOP 5 <span style="font-size:12px;color:var(--muted);font-weight:400;">(당월)</span></h2>
+        <h2>총원가 TOP 5</h2>
         <div style="display:flex;align-items:center;gap:14px;">
           <div style="font-size:12px;font-weight:600;display:flex;gap:10px;align-items:center;color:var(--muted);">
             <span style="display:flex;align-items:center;gap:4px;">
@@ -482,55 +546,65 @@
       </select>
       <label style="font-size:12px;color:var(--muted);font-weight:600;">기종명</label>
       <select id="tgtModelSel" class="filter-sel" onchange="onTgtModelChange()"></select>
-      <div style="margin-left:auto;display:flex;align-items:center;gap:6px;background:#dcf3e8;border-radius:20px;padding:4px 12px;">
+      <label style="font-size:12px;color:var(--muted);font-weight:600;">지역</label>
+      <select id="tgtRegionSel" class="filter-sel">
+        <option value="ALL">전체</option>
+        <option value="민수">민수</option>
+        <option value="HMA">HMA</option>
+        <option value="HME">HME</option>
+        <option value="HAP">HAP</option>
+      </select>
+      <div id="savingBadge" style="margin-left:auto;display:none;align-items:center;gap:6px;background:#dcf3e8;border-radius:20px;padding:4px 12px;">
         <span style="font-size:11px;color:var(--green);">✂️</span>
         <span style="font-size:12px;font-weight:700;color:var(--green);">절감 활동 기종</span>
       </div>
     </div>
-    <!-- 요약카드(좌) + 차트(우) — 항상 표시 -->
-    <div class="tgt-chart-row" style="display:flex;align-items:flex-start;gap:12px;">
-      <!-- 좌: 미니 요약 카드 -->
-      <div style="width:190px;flex-shrink:0;">
-        <div id="tgtSummaryCard" class="tgt-summary-card"></div>
-      </div>
-      <!-- 우: 차트 -->
-      <div style="flex:1;min-width:0;">
-        <div id="tgtChartWrap" style="position:relative;height:340px;">
-          <canvas id="targetChart"></canvas>
-          <div id="tgtTooltip" style="display:none;position:absolute;pointer-events:none;background:rgba(255,255,255,.97);border:1px solid #e6eaf1;border-radius:8px;padding:10px 13px;font-size:12px;font-family:'Malgun Gothic',sans-serif;box-shadow:0 4px 16px rgba(30,50,90,.13);min-width:190px;z-index:99;"></div>
-        </div>
-      </div>
-    </div>
+    <!-- 좌(2) 차트 + 우(8) 절감활동 패널 — grid-template-columns 슬라이드 -->
+    <div class="tgt-lr" id="tgtLayout">
 
-    <!-- 슬라이드 패널 (아래로 스르륵) -->
-    <div class="tgt-slide" id="tgtLayout">
-      <div class="tgt-slide-inner">
-        <div class="tgt-panel-grid">
-          <!-- 좌 20%: 공간 (요약 카드는 차트 좌측에 상시 표시) -->
-          <div class="tgt-sum-panel" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;"></div>
-          <!-- 우 80%: 절감 활동 관리 -->
-          <div class="tgt-act-panel">
-            <div class="tgt-panel-inner">
-              <div class="panel-head">
-                <h3>✂️ 절감 활동 관리 <span style="font-size:11px;color:var(--muted);font-weight:600;">(밸류체인)</span></h3>
-                <button class="btn" style="font-size:12px;padding:5px 12px;" onclick="openTaskForm()">+ 새 과제</button>
-              </div>
-              <div class="vc-tabs" id="vcTabs">
-                <button class="vc-tab active" onclick="setVcTab('ALL',this)">전체 <span class="vcb" id="vcb-ALL"></span></button>
-                <button class="vc-tab" onclick="setVcTab('구매',this)">🛒 구매 <span class="vcb" id="vcb-구매"></span></button>
-                <button class="vc-tab" onclick="setVcTab('생산',this)">🏭 생산 <span class="vcb" id="vcb-생산"></span></button>
-                <button class="vc-tab" onclick="setVcTab('설계',this)">📐 설계 <span class="vcb" id="vcb-설계"></span></button>
-                <button class="vc-tab" onclick="setVcTab('판관비',this)">💰 판관비 <span class="vcb" id="vcb-판관비"></span></button>
-                <button class="vc-tab" onclick="setVcTab('기타',this)">🔧 기타 <span class="vcb" id="vcb-기타"></span></button>
-              </div>
-              <div style="flex:1;overflow-y:auto;padding:10px 16px 12px;">
-                <div id="taskFormWrap" style="display:none;margin-bottom:8px;"></div>
-                <div id="taskTableWrap"></div>
-              </div>
-            </div>
+      <!-- 좌 20%: 요약카드 + 차트 -->
+      <div class="tgt-chart-col2">
+        <div style="width:180px;flex-shrink:0;">
+          <div id="tgtSummaryCard" class="tgt-summary-card"></div>
+        </div>
+        <div id="tgtChartOuter" style="flex:1;min-width:0;">
+          <div id="tgtChartWrap" style="position:relative;height:320px;">
+            <canvas id="targetChart"></canvas>
+            <div id="tgtTooltip" style="display:none;position:absolute;pointer-events:none;background:rgba(255,255,255,.97);border:1px solid #e6eaf1;border-radius:8px;padding:10px 13px;font-size:12px;font-family:'Malgun Gothic',sans-serif;box-shadow:0 4px 16px rgba(30,50,90,.13);min-width:190px;z-index:99;"></div>
           </div>
         </div>
       </div>
+
+      <!-- 우 80%: 절감 활동 관리 패널 -->
+      <div class="tgt-act-col" id="tgtPanelCol">
+        <div class="tgt-panel-inner">
+          <div class="panel-head">
+            <h3>✂️ 절감 활동 관리 <span style="font-size:11px;color:var(--muted);font-weight:600;">(밸류체인)</span></h3>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="view-tog">
+                <button id="btnViewList" class="active" onclick="setViewMode('list')">📋 목록보기</button>
+                <button id="btnViewGantt" onclick="setViewMode('gantt')">📅 간트차트</button>
+              </div>
+              <button class="btn" style="font-size:12px;padding:5px 12px;" onclick="openTaskForm()">+ 새 과제</button>
+            </div>
+          </div>
+          <div class="vc-tabs" id="vcTabs">
+            <button class="vc-tab active" onclick="setVcTab('ALL',this)">전체 <span class="vcb" id="vcb-ALL"></span></button>
+            <button class="vc-tab" onclick="setVcTab('구매',this)">🛒 구매 <span class="vcb" id="vcb-구매"></span></button>
+            <button class="vc-tab" onclick="setVcTab('생산',this)">🏭 생산 <span class="vcb" id="vcb-생산"></span></button>
+            <button class="vc-tab" onclick="setVcTab('설계',this)">📐 설계 <span class="vcb" id="vcb-설계"></span></button>
+            <button class="vc-tab" onclick="setVcTab('판관비',this)">💰 판관비 <span class="vcb" id="vcb-판관비"></span></button>
+            <button class="vc-tab" onclick="setVcTab('기타',this)">🔧 기타 <span class="vcb" id="vcb-기타"></span></button>
+          </div>
+          <!-- 목록보기 -->
+          <div id="listViewWrap" style="flex:1;overflow-y:auto;padding:10px 16px 12px;">
+            <div id="taskTableWrap"></div>
+          </div>
+          <!-- 간트차트 -->
+          <div id="ganttViewWrap" style="display:none;flex:1;min-height:0;overflow:hidden;padding:0;"></div>
+        </div>
+      </div>
+
     </div>
   </div>
 
@@ -546,6 +620,19 @@
     <div class="modal-body">
       <div class="tabs" id="sigTabs"></div>
       <div id="sigDetail"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 새 과제 / 과제 수정 모달 -->
+<div class="overlay" id="m-task-form">
+  <div class="modal" style="width:min(560px,95vw);">
+    <div class="modal-head">
+      <h2 id="taskFormTitle">+ 새 과제 등록</h2>
+      <button class="x" onclick="closeTaskForm()">×</button>
+    </div>
+    <div class="modal-body" style="padding:20px 24px 24px;">
+      <div id="taskFormWrap"></div>
     </div>
   </div>
 </div>
@@ -631,18 +718,54 @@
 </div>
 
 <script>
-/* ================= 기준 연월 화살표 ================= */
-function moveYM(dir){
-  const sel=document.getElementById('baseYM');
+/* ================= 조회기간 화살표 ================= */
+function moveYMFrom(dir){
+  const sel=document.getElementById('ymFrom');
+  const idx=sel.selectedIndex+dir;
+  if(idx>=0&&idx<sel.options.length){sel.selectedIndex=idx;syncYMArrows();}
+}
+function moveYMTo(dir){
+  const sel=document.getElementById('ymTo');
   const idx=sel.selectedIndex+dir;
   if(idx>=0&&idx<sel.options.length){sel.selectedIndex=idx;syncYMArrows();}
 }
 function syncYMArrows(){
-  const sel=document.getElementById('baseYM');
-  document.getElementById('ymPrev').style.opacity=sel.selectedIndex===0?'0.3':'1';
-  document.getElementById('ymNext').style.opacity=sel.selectedIndex===sel.options.length-1?'0.3':'1';
+  const from=document.getElementById('ymFrom');
+  const to=document.getElementById('ymTo');
+  document.getElementById('ymFromPrev').style.opacity=from.selectedIndex===0?'0.3':'1';
+  document.getElementById('ymFromNext').style.opacity=from.selectedIndex===from.options.length-1?'0.3':'1';
+  document.getElementById('ymToPrev').style.opacity=to.selectedIndex===0?'0.3':'1';
+  document.getElementById('ymToNext').style.opacity=to.selectedIndex===to.options.length-1?'0.3':'1';
 }
 syncYMArrows();
+
+/* ================= 환율 기준 변경 ================= */
+const FX_DATA = {
+  plan:    { val: '-3,700', sub: '21대 / 17기종' },  // 사업계획 환율 (기본값)
+  ops:     { val: '-4,120', sub: '23대 / 18기종' },  // 운영계획 환율
+  current: { val: '-2,850', sub: '19대 / 15기종' },  // 현재환율
+};
+
+function applyFxBase(fxVal) {
+  const d = FX_DATA[fxVal];
+  const valEl = document.getElementById('kpiExceedVal');
+  const subEl = document.getElementById('kpiExceedSub');
+  valEl.innerHTML = d.val + '<small style="color:var(--orange);">만원</small>';
+  subEl.textContent = d.sub;
+}
+
+document.querySelectorAll('input[name="fxBase"]').forEach(function(radio) {
+  radio.addEventListener('change', function() {
+    if (this.checked) applyFxBase(this.value);
+  });
+});
+
+// 초기 적용
+applyFxBase('plan');
+
+document.getElementById('chkAfter').addEventListener('change', function(){
+  document.getElementById('ymToGroup').style.display = this.checked ? 'none' : 'flex';
+});
 
 document.getElementById('guideOverlay').addEventListener('click', function(e){
   if(e.target === this) this.classList.remove('show');
@@ -1206,9 +1329,22 @@ function makeTgtTooltipFn(tooltipId){
     const tooltip = context.tooltip;
     if(tooltip.opacity === 0){ el.style.display='none'; return; }
     const i = tooltip.dataPoints[0].dataIndex;
-    const labelCount = context.chart.data.labels.length;
-    const sorted = [..._tgtData.serials].sort((a,b)=>b.total-a.total).slice(0, labelCount);
-    const s = sorted[i]; if(!s){ el.style.display='none'; return; }
+    const labels = context.chart.data.labels;
+    /* index 0 = 목표원가 행 → 간단 툴팁 */
+    if(labels[i]==='목표원가'){
+      el.innerHTML=`<div style="font-weight:700;font-size:13px;color:#22a663;margin-bottom:4px;">🎯 목표원가</div>
+        <div style="font-size:12px;color:#555;">${_tgtData.target.toLocaleString('ko-KR')} 천원</div>`;
+      el.style.visibility='hidden'; el.style.display='block';
+      const elR=el.getBoundingClientRect();
+      let tx=tooltip.caretX+16, ty=tooltip.caretY-(elR.height||60)/2;
+      const wR=el.parentElement?el.parentElement.getBoundingClientRect():{width:600,height:400};
+      if(tx+(elR.width||160)>wR.width-8) tx=tooltip.caretX-(elR.width||160)-16;
+      el.style.left=Math.max(4,tx)+'px'; el.style.top=Math.max(4,ty)+'px';
+      el.style.visibility='visible'; return;
+    }
+    /* index 1 이상 = 실제 오더 (목표원가 행 제외하고 slice) */
+    const sorted = [..._tgtData.serials].sort((a,b)=>b.total-a.total).slice(0, labels.length-1);
+    const s = sorted[i-1]; if(!s){ el.style.display='none'; return; }
     const body = s.direct + s.indirect;
     const val  = _tgtIncludeOpt ? s.total : body;
     const over = val - _tgtData.target;
@@ -1270,15 +1406,28 @@ const tgtBarLabelPlugin = {
   afterDatasetsDraw(chart){
     if(!_tgtData) return;
     const {ctx} = chart;
-    /* 차트 라벨 수에 맞게 slice — TOP5(메인) or 전체(상세) */
-    const labelCount = chart.data.labels.length;
-    const serials = [..._tgtData.serials].sort((a,b)=>b.total-a.total).slice(0, labelCount);
-    const target  = _tgtData.target;
-    /* 마지막 dataset(옵션 or 본체)의 bar.x 가 가장 오른쪽 */
+    const labels    = chart.data.labels;
+    const target    = _tgtData.target;
+    /* 목표원가 행 제외한 실제 오더 목록 */
+    const orderCount = labels.filter(l=>l!=='목표원가').length;
+    const serials = [..._tgtData.serials].sort((a,b)=>b.total-a.total).slice(0, orderCount);
     const lastDsIdx = chart.data.datasets.length - 1;
     const metaData  = chart.getDatasetMeta(lastDsIdx).data;
     metaData.forEach((bar,i)=>{
-      const s = serials[i]; if(!s) return;
+      /* index 0 = 목표원가 행 */
+      if(labels[i]==='목표원가'){
+        ctx.save();
+        ctx.textAlign='left';
+        ctx.font='bold 11px "Malgun Gothic",sans-serif';
+        ctx.fillStyle='#22a663';
+        ctx.fillText(target.toLocaleString('ko-KR'), bar.x+6, bar.y+4);
+        ctx.font='10px "Malgun Gothic",sans-serif';
+        ctx.fillStyle='#22a663';
+        ctx.fillText('목표', bar.x+6, bar.y+15);
+        ctx.restore();
+        return;
+      }
+      const s = serials[i-1]; if(!s) return;
       const val  = _tgtIncludeOpt ? s.total : s.direct+s.indirect;
       const over = val - target;
       const col  = val>target ? '#ef4444' : (val>target*0.95 ? '#eab308' : '#22a663');
@@ -1337,34 +1486,39 @@ function initTargetChart(){
     if(v>target*0.95) return '#eab308';
     return '#22c55e';
   }
-  const chartH = sorted.length*52+60;
+  /* 목표원가 행 포함 → +1행 */
+  const chartH = (sorted.length+1)*52+60;
   const wrap = document.getElementById('tgtChartWrap');
   if(wrap) wrap.style.height = chartH+'px';
   if(_tgtChartInst){_tgtChartInst.destroy();_tgtChartInst=null;}
-  const bodyVals = sorted.map(s=>s.direct+s.indirect);
-  const optVals  = sorted.map(s=>_tgtIncludeOpt ? s.option : 0);
+  /* 목표원가를 맨 위(첫 번째 라벨)로 추가 */
+  const labels   = ['목표원가', ...sorted.map(s=>s.id)];
+  const bodyVals = [target,     ...sorted.map(s=>s.direct+s.indirect)];
+  const optVals  = [0,          ...sorted.map(s=>_tgtIncludeOpt ? s.option : 0)];
+  const bodyBg   = ['#22c55e',  ...sorted.map(s=>bodyColor(s))];
+  const optBg    = ['rgba(0,0,0,0)', ...sorted.map(s=>{
+    const v=_tgtIncludeOpt?s.total:s.direct+s.indirect;
+    if(v>target) return 'rgba(190,30,30,0.55)';
+    if(v>target*0.95) return 'rgba(180,140,0,0.55)';
+    return 'rgba(20,140,80,0.55)';
+  })];
   const maxV = Math.max(target, 72250, ...sorted.map(s=>_tgtIncludeOpt?s.total:s.direct+s.indirect));
   _tgtChartInst = new Chart(document.getElementById('targetChart'),{
     type:'bar',
     plugins:[tgtRefPlugin, tgtBarLabelPlugin],
     data:{
-      labels: sorted.map(s=>s.id),
+      labels,
       datasets:[
         {
           label:'본체원가',
           data: bodyVals,
-          backgroundColor: sorted.map(s=>bodyColor(s)),
+          backgroundColor: bodyBg,
           stack:'s', barThickness:28,
         },
         {
           label:'옵션원가',
           data: optVals,
-          backgroundColor: sorted.map(s=>{
-            const v=_tgtIncludeOpt?s.total:s.direct+s.indirect;
-            if(v>target) return 'rgba(190,30,30,0.55)';
-            if(v>target*0.95) return 'rgba(180,140,0,0.55)';
-            return 'rgba(20,140,80,0.55)';
-          }),
+          backgroundColor: optBg,
           stack:'s', barThickness:28,
         }
       ]
@@ -1431,26 +1585,51 @@ function buildModelDropdown(sig){
   if(!allNames.includes(_tgtModel)) _tgtModel=allNames[0]||'';
   sel.value=_tgtModel;
 }
+function updateSavingBadge(){
+  const badge=document.getElementById('savingBadge');
+  if(!badge) return;
+  badge.style.display = _tgtModel==='VESTA-1100' ? 'flex' : 'none';
+}
 function onTgtSigChange(){
   buildModelDropdown(document.getElementById('tgtSigSel').value);
   _tgtModel=document.getElementById('tgtModelSel').value;
-  initTargetChart();
+  initTargetChart(); updateSavingBadge();
 }
 function onTgtModelChange(){
   _tgtModel=document.getElementById('tgtModelSel').value;
-  initTargetChart();
+  initTargetChart(); updateSavingBadge();
 }
 
 /* 패널 토글 */
 function toggleProjectPanel(){
   _panelOpen=!_panelOpen;
-  document.getElementById('tgtLayout').classList.toggle('open',_panelOpen);
-  const btn=document.getElementById('panelTogBtn');
-  btn.textContent=_panelOpen?'✕ 닫기':'절감활동 조회';
-  btn.style.background=_panelOpen?'#fbe0de':'#f0f4ff';
-  btn.style.color=_panelOpen?'#e2453c':'var(--blue-700)';
-  btn.style.borderColor=_panelOpen?'#e2453c':'var(--blue-500)';
-  setTimeout(()=>{if(_tgtChartInst)_tgtChartInst.resize();},420);
+  const layout   = document.getElementById('tgtLayout');
+  const chartOuter = document.getElementById('tgtChartOuter');
+  const btn      = document.getElementById('panelTogBtn');
+
+  if(_panelOpen){
+    /* 열기: 차트 fade-out → 그리드 전환 */
+    if(chartOuter){ chartOuter.classList.add('hiding'); }
+    setTimeout(()=>{
+      layout.classList.add('open');
+      if(chartOuter) chartOuter.style.display='none';
+    }, 300);
+  } else {
+    /* 닫기: 그리드 전환 → 차트 fade-in */
+    layout.classList.remove('open');
+    if(chartOuter){
+      chartOuter.style.display='';
+      requestAnimationFrame(()=>{
+        requestAnimationFrame(()=>{ chartOuter.classList.remove('hiding'); });
+      });
+    }
+    setTimeout(()=>{ if(_tgtChartInst) _tgtChartInst.resize(); }, 420);
+  }
+
+  btn.textContent   = _panelOpen ? '✕ 닫기' : '절감활동 조회';
+  btn.style.background  = _panelOpen ? '#fbe0de' : '#f0f4ff';
+  btn.style.color       = _panelOpen ? '#e2453c' : 'var(--blue-700)';
+  btn.style.borderColor = _panelOpen ? '#e2453c' : 'var(--blue-500)';
 }
 
 /* 상세보기 팝업 — 전체 오더 차트 */
@@ -1664,10 +1843,8 @@ function openTaskForm(editT){
   const vcOpts=['구매','생산','설계','판관비','기타'].map(v=>`<option${(t.vc||'구매')===v?' selected':''}>${v}</option>`).join('');
   const mOpts=['VESTA-1100','Hi-TECH 450A','Hi-TECH 230A','SIRIUS-850','SIRIUS-1750','M4-5AX','전기종'].map(v=>`<option${(t.model||'VESTA-1100')===v?' selected':''}>${v}</option>`).join('');
   const stOpts=[['plan','계획중'],['doing','진행중'],['late','지연'],['done','완료']].map(([v,l])=>`<option value="${v}"${(t.status||'plan')===v?' selected':''}>${l}</option>`).join('');
-  const w=document.getElementById('taskFormWrap');
-  w.style.display='block';
-  w.innerHTML=`<div class="task-form">
-    <div style="font-size:13px;font-weight:800;color:var(--blue-900);margin-bottom:10px;">${editT?'✏️ 과제 수정':'+ 새 과제 등록'}</div>
+  document.getElementById('taskFormTitle').textContent = editT ? '✏️ 과제 수정' : '+ 새 과제 등록';
+  document.getElementById('taskFormWrap').innerHTML=`
     <div class="form-row2">
       <div class="form-r"><label>밸류체인</label><select id="f-vc">${vcOpts}</select></div>
       <div class="form-r"><label>진행상태</label><select id="f-status">${stOpts}</select></div>
@@ -1690,10 +1867,9 @@ function openTaskForm(editT){
     <div class="form-btns">
       <button class="btn-cancel" onclick="closeTaskForm()">취소</button>
       <button class="btn-save" onclick="saveTaskForm(${editT?editT.id:'null'})">저장</button>
-    </div>
-  </div>`;
+    </div>`;
   renderFormActs();
-  w.scrollIntoView({behavior:'smooth',block:'nearest'});
+  openModal('m-task-form');
 }
 
 function renderFormActs(){
@@ -1709,8 +1885,9 @@ function renderFormActs(){
 }
 function addFormAct(){ _formActs.push({name:'',date:'',done:false}); renderFormActs(); }
 function closeTaskForm(){
-  const w=document.getElementById('taskFormWrap');
-  w.style.display='none'; w.innerHTML=''; _formActs=[];
+  document.getElementById('taskFormWrap').innerHTML='';
+  _formActs=[];
+  closeModal('m-task-form');
 }
 function saveTaskForm(editId){
   const name=document.getElementById('f-name').value.trim();
@@ -1730,17 +1907,121 @@ function saveTaskForm(editId){
   };
   if(editId){const i=_tasks.findIndex(t=>t.id===editId);if(i>=0)_tasks[i]=task;}
   else _tasks.unshift(task);
-  saveTasks(); closeTaskForm(); renderTaskTable();
+  saveTasks(); closeTaskForm(); renderTaskTable(); if(_viewMode==='gantt') renderGantt();
 }
 function editTask(id){ const t=_tasks.find(t=>t.id===id); if(t) openTaskForm(t); }
 function deleteTask(id){
   if(!confirm('삭제하시겠습니까?')) return;
-  _tasks=_tasks.filter(t=>t.id!==id); saveTasks(); renderTaskTable();
+  _tasks=_tasks.filter(t=>t.id!==id); saveTasks(); renderTaskTable(); if(_viewMode==='gantt') renderGantt();
+}
+
+/* ===== 뷰 전환 (목록 / 간트) ===== */
+let _viewMode = 'list';
+
+function setViewMode(mode){
+  _viewMode = mode;
+  document.getElementById('btnViewList').classList.toggle('active', mode==='list');
+  document.getElementById('btnViewGantt').classList.toggle('active', mode==='gantt');
+  document.getElementById('listViewWrap').style.display  = mode==='list'  ? '' : 'none';
+  document.getElementById('ganttViewWrap').style.display = mode==='gantt' ? 'flex' : 'none';
+  if(mode==='gantt') renderGantt();
+}
+
+/* ===== 간트차트 렌더링 ===== */
+function renderGantt(){
+  const wrap = document.getElementById('ganttViewWrap');
+  if(!wrap) return;
+  const list = _vcTab==='ALL' ? _tasks : _tasks.filter(t=>t.vc===_vcTab);
+  if(!list.length){ wrap.innerHTML='<div style="padding:24px;color:var(--muted);font-size:13px;">표시할 과제가 없습니다.</div>'; return; }
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const DAY = 86400000;
+
+  /* 전체 날짜 범위 계산 */
+  let minD = new Date(today.getTime() - 7*DAY);
+  let maxD = new Date(today.getTime() + 14*DAY);
+  list.forEach(t=>{
+    if(t.dueDate){ const d=new Date(t.dueDate); if(d>maxD) maxD=d; }
+    (t.activities||[]).forEach(a=>{ if(a.date){ const d=new Date(a.date); if(d<minD) minD=d; if(d>maxD) maxD=d; } });
+  });
+  const dow = minD.getDay();
+  minD = new Date(minD.getTime() - dow*DAY);
+  maxD = new Date(maxD.getTime() + (7 - maxD.getDay()%7)*DAY);
+  const totalDays = Math.round((maxD - minD)/DAY);
+  const COL_W = 48;
+  const totalW = totalDays * COL_W;
+
+  function px(dateStr){ const d=new Date(dateStr); d.setHours(0,0,0,0); return Math.round((d-minD)/DAY)*COL_W; }
+  const todayX = Math.round((today-minD)/DAY)*COL_W;
+
+  /* 주 헤더 */
+  let weekCells='', gridLines='';
+  let cur=new Date(minD);
+  while(cur<maxD){
+    const label=`${cur.getMonth()+1}/${cur.getDate()}`;
+    weekCells+=`<div class="gantt-date-cell" style="width:${7*COL_W}px;">${label}</div>`;
+    gridLines+=`<div class="gantt-grid-line" style="left:${Math.round((cur-minD)/DAY)*COL_W}px;"></div>`;
+    cur=new Date(cur.getTime()+7*DAY);
+  }
+
+  /* 행 생성 */
+  let nameRows='', bodyRows='';
+  list.forEach(t=>{
+    nameRows+=`<div class="gantt-name-row g-task" title="${t.name}">${t.name} <span style="font-size:10px;color:var(--muted);font-weight:400;">[${t.status==='done'?'🟢 완료':t.status==='doing'?'🟡 진행중':'🔵 계획중'} ${t.progress}%]</span></div>`;
+    bodyRows+=`<div class="gantt-row g-task-row" style="width:${totalW}px;">${gridLines}</div>`;
+    const acts=t.activities||[];
+    if(!acts.length){
+      nameRows+=`<div class="gantt-name-row g-act" style="color:#ccc;font-style:italic;">└ 세부활동 없음</div>`;
+      bodyRows+=`<div class="gantt-row g-act-row" style="width:${totalW}px;">${gridLines}</div>`;
+    }
+    acts.forEach((a,ai)=>{
+      const prefix=ai===acts.length-1?'└':'├';
+      const daysLeft=a.date?Math.round((new Date(a.date)-today)/DAY):999;
+      const isLate=!a.done&&daysLeft<=7;
+      const barClass=a.done?'done':(isLate?'late':'doing');
+      const deco=a.done?'text-decoration:line-through;color:#aaa;':'';
+      const warn=isLate?' 🔴':'';
+      nameRows+=`<div class="gantt-name-row g-act" style="${deco}" title="${a.name}">${prefix} ${a.done?'✅':'⬜'} ${a.name}${warn}</div>`;
+      const endDate=a.date||t.dueDate;
+      if(!endDate){ bodyRows+=`<div class="gantt-row g-act-row" style="width:${totalW}px;">${gridLines}</div>`; return; }
+      const prevDate=ai>0&&acts[ai-1].date?acts[ai-1].date:endDate;
+      const startX=Math.max(0, ai===0?px(endDate)-COL_W*3:px(prevDate));
+      const endX=Math.max(startX+16, px(endDate));
+      const dateLabel=endDate.slice(5).replace('-','/');
+      bodyRows+=`<div class="gantt-row g-act-row" style="width:${totalW}px;">${gridLines}
+        <div class="gantt-bar ${barClass}" style="left:${startX}px;width:${endX-startX}px;"></div>
+        <div class="gantt-bar-label" style="left:${endX+4}px;color:#555;">${dateLabel}</div>
+      </div>`;
+    });
+  });
+
+  wrap.innerHTML=`
+    <div class="gantt-name-col" style="height:100%;display:flex;flex-direction:column;">
+      <div class="gn-head">과제 / 세부활동</div>
+      <div style="overflow:hidden;flex:1;" id="ganttNameScroll">${nameRows}</div>
+    </div>
+    <div class="gantt-timeline" id="ganttTimeline" style="overflow-x:auto;overflow-y:auto;">
+      <div style="position:sticky;top:0;z-index:2;background:#f7f9fe;border-bottom:1px solid var(--line);">
+        <div class="gantt-header" style="width:${totalW}px;position:relative;">${weekCells}</div>
+      </div>
+      <div class="gantt-body" style="width:${totalW}px;position:relative;">
+        ${bodyRows}
+        <div class="gantt-today-line" style="left:${todayX}px;"></div>
+      </div>
+    </div>`;
+
+  const timeline=wrap.querySelector('#ganttTimeline');
+  const nameScroll=wrap.querySelector('#ganttNameScroll');
+  if(timeline&&nameScroll){
+    timeline.addEventListener('scroll',()=>{ nameScroll.scrollTop=timeline.scrollTop; });
+    timeline.scrollLeft=Math.max(0,todayX-120);
+  }
 }
 
 /* 초기화 */
 buildModelDropdown('YELLOW');
 initTargetChart();
+updateSavingBadge();
 renderTaskTable();
 
 
